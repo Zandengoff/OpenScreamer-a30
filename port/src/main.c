@@ -8573,6 +8573,9 @@ static int g_opt_detail = 2, g_opt_res = 0, g_opt_diff = 1, g_opt_laps = 0, g_op
    the line lit at first is the game chosen last (openscreamer.cfg game=) */
 static const menu_item g_page_game[] = { { 66, 1, NULL, 0 }, { 67, 1, NULL, 0 } };
 #define PAGE_GAME 9
+#ifdef OS_A30
+extern int g_a30_menu_page, g_a30_menu_sel, g_a30_menu_n;
+#endif
 static const menu_item g_page_main[] = {
     { 0, 1, NULL, 0 }, { 1, 1, NULL, 0 }, { 2, 1, NULL, 0 }, { 3, 0, NULL, 0 }, { 4, 1, NULL, 0 },
 };
@@ -9643,9 +9646,19 @@ static int menu_run(int *track, int *car)
             continue;
         }
         if (page >= 0) {
+            /* a page that does not exist, or a selection left past its page's
+               lines, made it[sel[page]] point anywhere; the crash's PC was in
+               the ENTER case reading it->works.  Keep both in range. */
+            if (page > PAGE_GAME) page = 0;
             const menu_item *items = page == 0 ? g_page_main : page == 1 ? g_page_options
                                    : page == 2 ? g_page_special : page == 7 ? g_page_records : page == PAGE_GAME ? g_page_game : g_page_attack;
             int n = page == 0 ? 5 : page == 1 ? OPT_LINES : page == 2 ? 3 : page == 7 ? 6 : 2;      /* 3 and 5: NEW / RESUME; the game's two */
+            if (n < 1) n = 1;
+            if (sel[page] < 0) sel[page] = 0;
+            if (sel[page] >= n) sel[page] = n - 1;
+#ifdef OS_A30
+            g_a30_menu_page = page; g_a30_menu_sel = sel[page]; g_a30_menu_n = n;
+#endif
             memcpy(g_pal, pal_main, sizeof g_pal);
             {
                 /* a page, or a line of it, that is not what the cubes spell: they

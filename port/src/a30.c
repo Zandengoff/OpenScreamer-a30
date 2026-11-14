@@ -58,6 +58,8 @@ static void on_alarm(int sig)
     _exit(0);
 }
 
+int g_a30_menu_page, g_a30_menu_sel, g_a30_menu_n;
+
 /* A crash leaves what happened in log.txt: signal, address, registers and a
    backtrace (the binary is linked with -rdynamic, so the names are there). */
 static void on_crash(int sig, siginfo_t *info, void *ctx)
@@ -73,6 +75,8 @@ static void on_crash(int sig, siginfo_t *info, void *ctx)
 #endif
     dprintf(2, "\n[a30] FATAL signal %d addr=%p pc=%08lx lr=%08lx sp=%08lx\n",
             sig, info ? info->si_addr : NULL, pc, lr, sp);
+    dprintf(2, "[a30] menu page=%d sel=%d n=%d\n",
+            g_a30_menu_page, g_a30_menu_sel, g_a30_menu_n);
     {
         void *bt[32];
         const int n = backtrace(bt, 32);

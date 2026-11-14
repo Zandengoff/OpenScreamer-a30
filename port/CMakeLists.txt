@@ -93,7 +93,8 @@ else()
     target_compile_definitions(openscreamer PRIVATE OS_A30=1)
     # keep expf/powf at their glibc 2.4 versions (the A30 has no 2.27)
     target_compile_options(openscreamer PRIVATE
-      -include ${CMAKE_CURRENT_SOURCE_DIR}/src/a30_glibc.h)
+      -include ${CMAKE_CURRENT_SOURCE_DIR}/src/a30_glibc.h
+      -funwind-tables -fno-omit-frame-pointer)
   endif()
   set(OS_VERSION_FOR openscreamer)
   set(OS_COMPILED openscreamer)
