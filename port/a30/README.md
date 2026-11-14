@@ -68,20 +68,22 @@ The A30 reports an `Xbox 360 Controller` (11 buttons, 6 axes, one hat):
 
 | A30 | Race | Menus |
 |---|---|---|
-| A | accelerate | ENTER / choose |
-| B | brake | ESC / back |
+| bottom face button (labelled B) | accelerate | ENTER / choose |
+| right face button (labelled A) | brake | ESC / back |
 | d-pad | steer | move |
 | L1 / R1 | gear down / up | |
-| X (top) | next view (C) | |
-| Y (left) | radar zoom / mirror (M) | |
+| left face button (labelled Y) | next view (C) | |
+| top face button (labelled X) | radar zoom / mirror (M) | |
 | START | pause / ENTER | ENTER |
 | SELECT | ESC / pause screen | ESC |
 | L2 | show/hide the FPS counter | show/hide the FPS counter |
 | HOME | quit to the A30 menu | quit to the A30 menu |
 | SELECT + START, held 2 s | quit (backup) | quit (backup) |
 
-R2 is unmapped and L2 no longer brakes: **A/B are accelerate/brake**, and L2
-toggles the counter.  An automatic car changes gear by itself: **L1/R1 do
+The two face buttons are swapped from their labels, as asked: the **bottom**
+button accelerates / confirms and the **right** button brakes / goes back.
+R2 is unmapped and L2 does not brake.  An automatic car changes gear by
+itself: **L1/R1 do
 nothing** in it (they work only in a manual car), and a pressed gear control
 is kept out of the game's records when the car is automatic.  The A30's
 shoulders are wired the other way round from SDL's names (R1 is
