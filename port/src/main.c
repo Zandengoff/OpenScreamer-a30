@@ -9169,19 +9169,12 @@ static void fps_toggle(void)
 #ifdef MISTER_HYBRID
     return;                                  /* MISTER: the core's own FPS Counter option (the hybrid library draws it) */
 #endif
-    if (g_fps_on < 0) {
 #ifdef OS_A30
-        g_fps_on = getenv("OS_A30_FPS") ? atoi(getenv("OS_A30_FPS")) != 0 : 0;
-#else
-        g_fps_on = getenv("OS_FPS") != NULL;
+    return;                                  /* no counter on the A30's picture (port/a30/perf.py reads the profiler) */
 #endif
-    }
+    if (g_fps_on < 0) g_fps_on = getenv("OS_FPS") != NULL;
     g_fps_on = !g_fps_on;
-#ifdef OS_A30
-    setenv("OS_A30_FPS", g_fps_on ? "1" : "0", 1);   /* kept across the parts */
-#else
     if (g_fps_on) setenv("OS_FPS", "1", 1); else unsetenv("OS_FPS");
-#endif
 }
 
 /* every screen's events: F5 turns the frames a second on and off wherever it is pressed, and
@@ -9272,15 +9265,10 @@ static void fps_draw(void)
     mister_frame_done();                               /* MISTER: OS_FPSLOG=1 writes the real speed to the log; */
     return;                                            /* the number on the screen is the core's FPS Counter option */
 #endif
-    if (g_fps_on < 0) {
 #ifdef OS_A30
-        /* the A30 starts with the counter off; L2 toggles it (controls.c
-           sends F5).  OS_A30_FPS=1 starts it on. */
-        g_fps_on = getenv("OS_A30_FPS") ? atoi(getenv("OS_A30_FPS")) != 0 : 0;
-#else
-        g_fps_on = getenv("OS_FPS") != NULL;
+    return;                    /* the A30 has no counter on the picture: port/a30/perf.py reads it */
 #endif
-    }
+    if (g_fps_on < 0) g_fps_on = getenv("OS_FPS") != NULL;
     Uint32 now = SDL_GetTicks();
     frames++;
     if (now - since >= 500) { g_fps_shown = (int)((float)frames * 1000.0f / (float)(now - since) + 0.5f); frames = 0; since = now; }

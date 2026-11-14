@@ -76,14 +76,12 @@ The A30 reports an `Xbox 360 Controller` (11 buttons, 6 axes, one hat):
 | top face button (labelled X) | radar zoom / mirror (M) | |
 | START | pause / ENTER | ENTER |
 | SELECT | ESC / pause screen | ESC |
-| L2 | show/hide the FPS counter | show/hide the FPS counter |
 | HOME | quit to the A30 menu | quit to the A30 menu |
 | SELECT + START, held 2 s | quit (backup) | quit (backup) |
 
 The two face buttons are swapped from their labels, as asked: the **bottom**
 button accelerates / confirms and the **right** button brakes / goes back.
-R2 is unmapped and L2 does not brake.  An automatic car changes gear by
-itself: **L1/R1 do
+R2 and L2 are unmapped.  An automatic car changes gear by itself: **L1/R1 do
 nothing** in it (they work only in a manual car), and a pressed gear control
 is kept out of the game's records when the car is automatic.  The A30's
 shoulders are wired the other way round from SDL's names (R1 is
@@ -119,10 +117,10 @@ buffer.  `OS_A30_ROTATE=90` turns the picture the other way; the launcher has
 a commented line for it.  `OS_A30_WINDOWED=1` is for a desktop test (a plain
 480×640 window instead of fullscreen).
 
-The small FPS counter is **off by default**; **L2** shows/hides it (it appears
-in the game's top-left corner).  `OS_A30_FPS=1` starts it on.  `OS_INPUTLOG=1` writes the
-controller's mapping, every control's changes and (in a race) the gearbox's
-state and each gear input to `log.txt`.
+There is no FPS counter on the picture (it drew broken and was taken out);
+`port/a30/perf.py` reads the running profiler instead (below).
+`OS_INPUTLOG=1` writes the controller's mapping, every control's changes and
+(in a race) the gearbox's state and each gear input to `log.txt`.
 
 The running profiler is in memory, not in `log.txt`: `a30.c` keeps frames,
 FPS, frame/work/present times (last, mean, max), size, game and rotation in a

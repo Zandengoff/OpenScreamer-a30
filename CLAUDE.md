@@ -309,9 +309,8 @@ probe) and `tools/s2_music.py` (Screamer 2's CD-DA tracks from the game's BIN/CU
 KEY_HOME); SELECT+START held 2 s is the backup.  Automatic cars ignore the gear controls; the
 A30's shoulders are swapped in SDL (R1=leftshoulder), so R1 is gear up and L1 gear down.  The
 steering stick has a deadzone (`OS_A30_STICK_DEADZONE`, default 4915 raw units, ~15%).  The
-small FPS counter is off by default; **L2** toggles it (`OS_A30_FPS=1` starts it on), R2 is
-unmapped, and the profiler (struct in /dev/shm, read by `port/a30/perf.py`) keeps the numbers
-off the log.  **ENTER YOUR NAME** (A30, Danik 2026-11-14): LEFT/RIGHT turn the alphabet, A takes the letter
+there is no FPS counter on the A30's picture (it drew broken); the profiler (struct in
+/dev/shm, read by `port/a30/perf.py`) is how the speed is measured, and R2/L2 are unmapped.  **ENTER YOUR NAME** (A30, Danik 2026-11-14): LEFT/RIGHT turn the alphabet, A takes the letter
 and moves on, B goes back a letter, the third letter taken leaves the screen; UP/DOWN do nothing.
 **No keyboard on the A30**: the stick daemon injects keyboard keys for the pad
 (a second ENTER per press), so the A30 build drops every keyboard event that the port did not
