@@ -84,7 +84,7 @@ only in a manual car), and a pressed gear control is kept out of the game's
 records when the car is automatic.  The A30's shoulders are wired the other
 way round from SDL's names (R1 is `leftshoulder`, L1 is `rightshoulder`); the
 port swaps them so **R1 is gear up and L1 is gear down**.  The steering stick
-uses a small deadzone of its own (about 2.7% of the raw range;
+uses a deadzone of its own (about 15% of the raw range;
 `OS_A30_STICK_DEADZONE=n` changes it, 0 removes it).  A crash writes its
 signal, address and a backtrace to `log.txt`.
 

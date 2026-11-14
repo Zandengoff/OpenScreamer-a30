@@ -149,6 +149,18 @@ void controls_start_back(SDL_Keycode start, SDL_Keycode back) { g_start_key = st
 #define PAD_GEAR_DOWN SDL_CONTROLLER_BUTTON_LEFTSHOULDER
 #endif
 
+#ifdef OS_A30
+/* The A30's face buttons are wired the same way round as the shoulders: its
+   A (the right-hand button) arrives as SDL's B, and its B as SDL's A.  Swap
+   them so the A-labelled button accelerates / confirms and B brakes / goes
+   back, as the other ports do. */
+#define PAD_A SDL_CONTROLLER_BUTTON_B
+#define PAD_B SDL_CONTROLLER_BUTTON_A
+#else
+#define PAD_A SDL_CONTROLLER_BUTTON_A
+#define PAD_B SDL_CONTROLLER_BUTTON_B
+#endif
+
 static int axis_word(int raw);
 int controls_pad(int sw[6])
 {
@@ -168,8 +180,8 @@ int controls_pad(int sw[6])
     if (!g_pad) return 0;
     SDL_GameControllerUpdate();
     const int x = SDL_GameControllerGetAxis(g_pad, SDL_CONTROLLER_AXIS_LEFTX);
-    sw[0] = SDL_GameControllerGetButton(g_pad, SDL_CONTROLLER_BUTTON_A) || axis_word(SDL_GameControllerGetAxis(g_pad, SDL_CONTROLLER_AXIS_TRIGGERRIGHT)) > 0x1ff;
-    sw[1] = SDL_GameControllerGetButton(g_pad, SDL_CONTROLLER_BUTTON_B) || axis_word(SDL_GameControllerGetAxis(g_pad, SDL_CONTROLLER_AXIS_TRIGGERLEFT)) > 0x1ff;
+    sw[0] = SDL_GameControllerGetButton(g_pad, PAD_A) || axis_word(SDL_GameControllerGetAxis(g_pad, SDL_CONTROLLER_AXIS_TRIGGERRIGHT)) > 0x1ff;
+    sw[1] = SDL_GameControllerGetButton(g_pad, PAD_B) || axis_word(SDL_GameControllerGetAxis(g_pad, SDL_CONTROLLER_AXIS_TRIGGERLEFT)) > 0x1ff;
     sw[2] = SDL_GameControllerGetButton(g_pad, SDL_CONTROLLER_BUTTON_DPAD_LEFT) || x < -16000;
     sw[3] = SDL_GameControllerGetButton(g_pad, SDL_CONTROLLER_BUTTON_DPAD_RIGHT) || x > 16000;
     sw[4] = SDL_GameControllerGetButton(g_pad, PAD_GEAR_UP);
@@ -214,7 +226,7 @@ static int stick_deadzone(void)
     static int dz = -1;
     if (dz < 0) {
         const char *s = getenv("OS_A30_STICK_DEADZONE");
-        dz = s ? atoi(s) : 900;                 /* about 2.7% of the raw range */
+        dz = s ? atoi(s) : 4915;                /* about 15% of the raw range */
         if (dz < 0) dz = 0;
         if (dz > 16000) dz = 16000;
     }
@@ -256,8 +268,8 @@ void controls_read(controls_state *out)
     if (a_free && keys[SDL_SCANCODE_A]) sw[4] = 1;
     if (z_free && keys[SDL_SCANCODE_Z]) sw[5] = 1;
     if (g_pad) {
-        sw[0] |= SDL_GameControllerGetButton(g_pad, SDL_CONTROLLER_BUTTON_A);
-        sw[1] |= SDL_GameControllerGetButton(g_pad, SDL_CONTROLLER_BUTTON_B);
+        sw[0] |= SDL_GameControllerGetButton(g_pad, PAD_A);
+        sw[1] |= SDL_GameControllerGetButton(g_pad, PAD_B);
         sw[2] |= SDL_GameControllerGetButton(g_pad, SDL_CONTROLLER_BUTTON_DPAD_LEFT);
         sw[3] |= SDL_GameControllerGetButton(g_pad, SDL_CONTROLLER_BUTTON_DPAD_RIGHT);
         sw[4] |= SDL_GameControllerGetButton(g_pad, PAD_GEAR_UP);
@@ -338,8 +350,8 @@ static SDL_Keycode button_key(int button)
     case SDL_CONTROLLER_BUTTON_MISC1:      return SDLK_RETURN;    /* (the core's own Menu OK / Back buttons) */
     case SDL_CONTROLLER_BUTTON_PADDLE1:    return SDLK_ESCAPE;
 #else
-    case SDL_CONTROLLER_BUTTON_A:          return SDLK_RETURN;
-    case SDL_CONTROLLER_BUTTON_B:          return SDLK_ESCAPE;
+    case PAD_A:                            return SDLK_RETURN;
+    case PAD_B:                            return SDLK_ESCAPE;
 #endif
     case SDL_CONTROLLER_BUTTON_DPAD_UP:    return SDLK_UP;
     case SDL_CONTROLLER_BUTTON_DPAD_DOWN:  return SDLK_DOWN;

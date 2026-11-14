@@ -16,9 +16,9 @@
 # a landscape window when developing on a desktop):
 # export OS_A30_ROTATE=90
 #
-# The steering stick's small deadzone, in raw SDL units (default 900, about
-# 2.7% of the range; 0 = none):
-# export OS_A30_STICK_DEADZONE=900
+# The steering stick's deadzone, in raw SDL units (default 4915, about
+# 15% of the range; 0 = none):
+# export OS_A30_STICK_DEADZONE=4915
 
 GAME_DIR="$(CDPATH= cd -- "$(dirname "$0")" && pwd)/OpenScreamer"
 cd "$GAME_DIR" || exit 1

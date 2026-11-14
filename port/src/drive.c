@@ -147,7 +147,9 @@ static void engine(car_state *c, const drive_input *in)
 
     if (!s->automatic) {
         if (in->shift > 0 && c->gear < s->nshift) c->gear++;
-        if (in->shift < 0 && c->gear > 0)         c->gear--;
+        /* a down shift stops at first: neutral is the stop/start state,
+           not a gear the lever can choose (the original) */
+        if (in->shift < 0 && c->gear > 1)         c->gear--;
     } else {
         /* change up past 8500 rpm, down below 4000 (each nudged by the gear) */
         if (c->rpm > (float)(c->gear + 8500)) {

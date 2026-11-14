@@ -7838,6 +7838,9 @@ static void FUN_0001f697(int car, int by)
 {
     const int gear = I32(car + 0xc7c) + by;
     if (gear > I32(car + 0x68) || gear < 0 || by == 0 || F32(car + 0x140) > 0.0f) return;
+    /* a down shift stops at first: neutral is the stop/start state, not a gear
+       the lever can choose (the original does not allow 0 on a down shift) */
+    if (by < 0 && gear < 1) return;
     I32(car + 0xc7c) = gear;
     long double revs = (long double)F32(0x112e24u + 4u * (uint32_t)gear) * (double)0.7;
     revs *= F32(car + 0x60);
