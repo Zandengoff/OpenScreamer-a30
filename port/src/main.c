@@ -9179,6 +9179,25 @@ static int poll_event(SDL_Event *e)
             return 1;
         }
 #endif
+#ifdef OS_A30
+        /* The A30's d-pad can reach SDL twice (a controller button and an
+           axis/hat, or the stick daemon's second path): one press then moved
+           the menu two lines.  The same key from a second source within 80 ms
+           is the same press. */
+        if (e->type == SDL_KEYDOWN && !e->key.repeat) {
+            static Uint32 was[6];
+            const SDL_Scancode sc = e->key.keysym.scancode;
+            const int k = sc == SDL_SCANCODE_UP ? 0 : sc == SDL_SCANCODE_DOWN ? 1 :
+                          sc == SDL_SCANCODE_LEFT ? 2 : sc == SDL_SCANCODE_RIGHT ? 3 :
+                          (e->key.keysym.sym == SDLK_RETURN || e->key.keysym.sym == SDLK_KP_ENTER) ? 4 :
+                          e->key.keysym.sym == SDLK_ESCAPE ? 5 : -1;
+            if (k >= 0) {
+                const Uint32 now = SDL_GetTicks();
+                if (was[k] && now - was[k] < 80) continue;
+                was[k] = now ? now : 1;
+            }
+        }
+#endif
         if (e->type == SDL_KEYDOWN && e->key.keysym.sym == SDLK_F5) { if (!e->key.repeat) fps_toggle(); continue; }
         if (e->type == SDL_KEYUP && e->key.keysym.sym == SDLK_F5) continue;
         return 1;
@@ -9679,7 +9698,13 @@ static int menu_run(int *track, int *car)
                 case SDLK_LEFT:
                     if (it->value && it->works) { *it->value = (*it->value + it->max) % (it->max + 1); snd_play(2); }
                     break;
-                case SDLK_RIGHT: case SDLK_RETURN: case SDLK_KP_ENTER: case SDLK_SPACE:
+                case SDLK_RIGHT:
+                    /* RIGHT changes an option; it does not choose a line (only
+                       ENTER does).  It used to share ENTER's case, so the right
+                       d-pad started games and went into pages. */
+                    if (it->value && it->works) { *it->value = (*it->value + 1) % (it->max + 1); snd_play(2); }
+                    break;
+                case SDLK_RETURN: case SDLK_KP_ENTER: case SDLK_SPACE:
                     if (page == 0 && it->line == 3) net_msg = 1;     /* NETWORK GAME: "NETWORK NOT FOUND" (0x20984 = 2) */
                     if (!it->works) break;
                     snd_play(it->value ? 2 : (page == 0 && (it->line == 1 || it->line == 2 || it->line == 4)) || page == 1
@@ -12133,6 +12158,12 @@ static int session(int argc, char **argv)
             /* 0x24d40: the six controls, from the keys of CONTROLS.CFG and the game controller */
             controls_state ct;
             controls_read(&ct);
+#ifdef OS_A30
+            if (getenv("OS_INPUTLOG") && os_once(20))
+                printf("[a30] S1 car: automatic=%d, gears=%d\n", g_pc.spec.automatic, g_pc.spec.nshift);
+            if (getenv("OS_INPUTLOG") && ct.shift)
+                printf("input: S1 shift=%d, automatic=%d, gear=%d\n", ct.shift, g_pc.spec.automatic, g_pc.gear);
+#endif
             in.throttle = ct.throttle;
             in.brake    = ct.brake;
             in.steer    = ct.steer;

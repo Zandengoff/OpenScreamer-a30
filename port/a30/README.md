@@ -107,7 +107,9 @@ a commented line for it.  `OS_A30_WINDOWED=1` is for a desktop test (a plain
 
 Useful log switches: `OS_FRAMELOG=1` (pictures a second and the port's work on
 one), `OS_FPSLOG=1`, `OS_MUSICLOG=1`, and `OS_NOSOUND`, `OS_NOMUSIC`,
-`OS_NOCARS` for isolating a slow picture.
+`OS_NOCARS` for isolating a slow picture.  `OS_INPUTLOG=1` writes the
+controller's mapping, every control's changes and (in a race) the gearbox's
+state and each gear input to `log.txt`.
 
 ## Music
 

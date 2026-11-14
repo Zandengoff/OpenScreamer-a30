@@ -129,6 +129,14 @@ static void pad_find(void)
     if (!SDL_WasInit(SDL_INIT_GAMECONTROLLER) && SDL_InitSubSystem(SDL_INIT_GAMECONTROLLER) != 0) return;
     for (int i = 0; !g_pad && i < SDL_NumJoysticks(); i++)
         if (SDL_IsGameController(i)) g_pad = SDL_GameControllerOpen(i);
+#ifdef OS_A30
+    if (g_pad && getenv("OS_INPUTLOG")) {
+        char *map = SDL_GameControllerMapping(g_pad);
+        printf("[a30] controller: %s\n[a30] mapping: %s\n",
+               SDL_GameControllerName(g_pad), map ? map : "?");
+        SDL_free(map);
+    }
+#endif
 }
 
 void controls_menu_mode(int on) { g_menu = on; }
@@ -262,6 +270,17 @@ void controls_read(controls_state *out)
         sscanf(getenv("OS_PADTEST"), "%d,%d,%d", &v[0], &v[1], &v[2]);
         stick = axis_word(v[0]); gas = axis_word(v[1]); stop = axis_word(v[2]);
     }
+#ifdef OS_A30
+    if (getenv("OS_INPUTLOG")) {
+        static int was[6] = { -1, -1, -1, -1, -1, -1 };
+        for (int i = 0; i < 6; i++)
+            if (sw[i] != was[i]) {
+                printf("input: control %d (%s) = %d\n", i,
+                       i == 0 ? "accelerate" : i == 1 ? "brake" : i == 2 ? "left" : i == 3 ? "right" : i == 4 ? "gear up / R1" : "gear down / L1", sw[i]);
+                was[i] = sw[i];
+            }
+    }
+#endif
     /* 0x1611c: the pedal is the word over 1023, key or axis alike */
     out->throttle = sw[0] ? 1.0f : (float)gas / 1023.0f;
     /* 0x16174: an axis IS the brake; a switch is eased to full (drive.c) */
@@ -394,6 +413,12 @@ int controls_poll(SDL_Event *ev)
             return 1;                            /* (a button up that made no key: as it is) */
         }
         case SDL_CONTROLLERAXISMOTION: {
+#ifdef OS_A30
+            /* the A30's stick also reaches here when the d-pad is pressed, and
+               a drifting stick moved the menus by itself: the d-pad navigates,
+               the stick only steers (controls_read polls it) */
+            continue;
+#endif
             /* the stick pushed over counts as an arrow held, in menus */
             static SDL_Keycode held[2];
             int ax = ev->caxis.axis == SDL_CONTROLLER_AXIS_LEFTX ? 0 : ev->caxis.axis == SDL_CONTROLLER_AXIS_LEFTY ? 1 : -1;
