@@ -309,6 +309,7 @@ probe) and `tools/s2_music.py` (Screamer 2's CD-DA tracks from the game's BIN/CU
 KEY_HOME); SELECT+START held 2 s is the backup.  Automatic cars ignore the gear controls; the
 A30's shoulders are swapped in SDL (R1=leftshoulder), so R1 is gear up and L1 gear down.  The
 steering stick has a deadzone (`OS_A30_STICK_DEADZONE`, default 4915 raw units, ~15%).  The
-small FPS counter is off by default; **L2** toggles it (`OS_A30_FPS=1` starts it on), and the
-profiler (struct in /dev/shm, read by `port/a30/perf.py`) keeps the numbers off the log.  Desktop
+small FPS counter is off by default; **L2** toggles it (`OS_A30_FPS=1` starts it on), R2 is
+unmapped, and the profiler (struct in /dev/shm, read by `port/a30/perf.py`) keeps the numbers
+off the log.  Desktop
 builds are unaffected; `deploy.sh` uploads nothing without `--yes`.

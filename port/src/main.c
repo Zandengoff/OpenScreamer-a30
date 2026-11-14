@@ -9238,7 +9238,7 @@ static void tiny_number(int value, int line)
                         for (int xx = -1 + pass; xx < k + 1 - pass; xx++) {
                             int x = x0 + (c * 4 + q) * k + xx, y = y0 + r * k + yy;
                             if (x >= 0 && y >= 0 && x < FB_W && y < FB_H)
-                                fb[y * FB_W + x] = pass ? pal_near(0xffff00) : pal_near(0);
+                                fb[y * FB_W + x] = pass ? pal_near(0xffffff) : pal_near(0);
                         }
                 }
 }
@@ -12216,6 +12216,7 @@ static int session(int argc, char **argv)
                (the gearbox in drive.c ignores them too; this keeps a held R1/L1
                out of the replay record and out of any other path) */
             if (g_pc.spec.automatic) { ct.shift = 0; ct.up_held = ct.down_held = 0; }
+            if (ct.shift < 0 && g_pc.gear <= 1) ct.shift = 0;   /* no neutral on a down shift */
             if (ct.shift) shift_key = ct.shift;
             if (autopilot) in_analog = 0;
             if (g_cheat & 0x10) in.steer = -in.steer;                /* 0x1631c: mirrored picture, mirrored wheel */

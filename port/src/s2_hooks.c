@@ -1929,6 +1929,7 @@ void s2_controls(int accelerate, int brake, int left, int right, int gear_up, in
     /* an automatic car's gearbox is the game's own: the gear controls are not
        its (a pressed shoulder must not take it to neutral) */
     if (I32(CAR(s2_me) + 0x64) == 1) gear_up = gear_down = 0;
+    if (gear_down && I32(CAR(s2_me) + 0xc7c) <= 1) gear_down = 0;   /* first is the lowest on a down shift */
     I32(KEYS(s2_me) + 0xa8) = accelerate ? 1023 : 0;
     I32(KEYS(s2_me) + 0xac) = brake ? 1023 : 0;
     I32(KEYS(s2_me) + 0xb0) = left ? 1023 : 0;
@@ -1957,6 +1958,7 @@ void s2_controls_pad(float throttle, float brake, float steer, int gear_up, int 
     }
 #endif
     if (I32(CAR(s2_me) + 0x64) == 1) gear_up = gear_down = 0;
+    if (gear_down && I32(CAR(s2_me) + 0xc7c) <= 1) gear_down = 0;   /* first is the lowest on a down shift */
     I32(KEYS(s2_me) + 0xa8) = throttle <= 0.0f ? 0 : throttle >= 1.0f ? 1023 : (int)(throttle * 1023.0f + 0.5f);
     I32(KEYS(s2_me) + 0xac) = brake <= 0.0f ? 0 : brake >= 1.0f ? 1023 : (int)(brake * 1023.0f + 0.5f);
     if (axis) {
