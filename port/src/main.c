@@ -456,8 +456,10 @@ static SDL_Window *sys_window(SDL_Renderer **ren)
     /* os_state_restore() wipes the program's statics between parts, so the
        present's mode and rotation are set again for every part (the window
        and renderer themselves live in the slots). */
-    if (os_slot(0) && os_slot(1))
+    if (os_slot(0) && os_slot(1)) {
+        a30_perf_game(os_game());
         a30_init((SDL_Window *)os_slot(0), (SDL_Renderer *)os_slot(1));
+    }
 #endif
     if (ren) *ren = os_slot(1);
     return win;
@@ -10166,6 +10168,9 @@ int main(int argc, char **argv)
     setvbuf(stdout, NULL, _IOLBF, 0);      /* the launcher keeps the log */
 #endif
     os_init(argc, argv);
+#ifdef OS_A30
+    a30_perf_game(os_game());
+#endif
     os_state_save();
     static jmp_buf back;                     /* (static: it is put back with everything else, and set again below) */
     for (;;) {

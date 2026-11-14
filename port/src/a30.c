@@ -15,11 +15,14 @@
 #define _GNU_SOURCE 1
 #include <SDL.h>
 #include <execinfo.h>
+#include <fcntl.h>
 #include <signal.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/mman.h>
+#include <sys/stat.h>
 #include <ucontext.h>
 #include <unistd.h>
 
@@ -42,6 +45,119 @@ static int g_w, g_h;
 
 /* the CPU present's 480x640 canvas (1.2 MB; refilled every picture) */
 static uint32_t g_canvas[A30_W * A30_H];
+
+/*
+ * THE PROFILER.  The counters live in a 96-byte struct in /dev/shm (tmpfs,
+ * RAM -- never the SD card) so they can be read while the program runs, and
+ * nothing is written to log.txt.  port/a30/perf.py reads it over SSH.
+ */
+#define A30_PERF_MAGIC   0x4f533350u        /* "OS3P" */
+#define A30_PERF_VERSION 1u
+typedef struct {
+    uint32_t magic, version;
+    uint32_t frames;
+    uint32_t fps_x100;
+    uint32_t frame_us_last, frame_us_mean, frame_us_max;
+    uint32_t work_us_last, work_us_mean, work_us_max;
+    uint32_t present_us_last, present_us_mean, present_us_max;
+    uint32_t width, height;
+    uint32_t game;                          /* 1 Screamer, 2 Screamer 2, 0 menu/unknown */
+    uint32_t flags;                         /* 1 vsync, 2 gpu, 4 cpu */
+    uint32_t rotation;                      /* (uint32_t)(int)-90 etc. */
+    uint32_t uptime_s;
+    uint32_t reserved[5];
+} a30_perf_t;                               /* 24 * 4 = 96 bytes */
+
+static a30_perf_t  g_perf_local;
+static a30_perf_t *g_perf;
+static int g_perf_game;
+static Uint64 g_perf_freq, g_perf_start, g_perf_last, g_fps_at;
+static uint64_t g_frame_sum, g_work_sum, g_present_sum;
+static uint32_t g_perf_n, g_fps_frames;
+
+static void perf_open(void)
+{
+    a30_perf_t *p = (a30_perf_t *)os_slot(5);
+    int fd;
+    if (p) {
+        g_perf = p;
+        if (!g_perf_freq) {                  /* os_state_restore reset these */
+            g_perf_freq = SDL_GetPerformanceFrequency();
+            g_perf_start = SDL_GetPerformanceCounter();
+            g_perf_last = 0;
+            g_fps_at = g_perf_start;
+        }
+        return;
+    }
+    fd = open("/dev/shm/openscreamer-perf", O_RDWR | O_CREAT, 0666);
+    if (fd >= 0) {
+        void *map = MAP_FAILED;
+        if (ftruncate(fd, (off_t)sizeof *p) == 0)
+            map = mmap(NULL, sizeof *p, PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0);
+        fchmod(fd, 0666);
+        close(fd);
+        if (map != MAP_FAILED) p = (a30_perf_t *)map;
+    }
+    if (!p) p = &g_perf_local;              /* no /dev/shm: still keep numbers in memory */
+    memset(p, 0, sizeof *p);
+    p->magic = A30_PERF_MAGIC;
+    p->version = A30_PERF_VERSION;
+    p->game = (uint32_t)g_perf_game;
+    g_perf = p;
+    os_slot_set(5, p);                       /* outlives os_state_restore */
+    g_perf_freq = SDL_GetPerformanceFrequency();
+    g_perf_start = SDL_GetPerformanceCounter();
+    g_perf_last = 0;
+    g_fps_at = g_perf_start;
+}
+
+void a30_perf_game(int game)
+{
+    g_perf_game = game;
+    if (g_perf) g_perf->game = (uint32_t)game;
+}
+
+static uint32_t us_since(Uint64 a, Uint64 b)
+{
+    if (!g_perf_freq || b < a) return 0;
+    return (uint32_t)((b - a) * 1000000u / g_perf_freq);
+}
+
+static void perf_note(Uint64 t0)
+{
+    const Uint64 t1 = SDL_GetPerformanceCounter();
+    uint32_t present_us, frame_us, work_us;
+    if (!g_perf) perf_open();
+    present_us = us_since(t0, t1);
+    frame_us = g_perf_last ? us_since(g_perf_last, t0) : 0;
+    work_us = frame_us > present_us ? frame_us - present_us : 0;
+    g_perf_last = t1;
+    g_perf->frames++;
+    g_perf->present_us_last = present_us;
+    g_perf->work_us_last = work_us;
+    g_perf->frame_us_last = frame_us;
+    if (frame_us) {
+        g_frame_sum += frame_us; g_work_sum += work_us; g_present_sum += present_us; g_perf_n++;
+        g_perf->frame_us_mean = (uint32_t)(g_frame_sum / g_perf_n);
+        g_perf->work_us_mean = (uint32_t)(g_work_sum / g_perf_n);
+        g_perf->present_us_mean = (uint32_t)(g_present_sum / g_perf_n);
+        if (frame_us > g_perf->frame_us_max) g_perf->frame_us_max = frame_us;
+        if (work_us > g_perf->work_us_max) g_perf->work_us_max = work_us;
+        if (present_us > g_perf->present_us_max) g_perf->present_us_max = present_us;
+    }
+    g_fps_frames++;
+    if (g_perf_freq && t1 - g_fps_at >= g_perf_freq) {
+        g_perf->fps_x100 = (uint32_t)((uint64_t)g_fps_frames * 100u * g_perf_freq / (t1 - g_fps_at));
+        g_fps_frames = 0;
+        g_fps_at = t1;
+    }
+    g_perf->uptime_s = (uint32_t)((t1 - g_perf_start) / (g_perf_freq ? g_perf_freq : 1));
+    g_perf->width = (uint32_t)g_w;
+    g_perf->height = (uint32_t)g_h;
+    g_perf->game = (uint32_t)g_perf_game;
+    g_perf->flags = (uint32_t)((g_vsync ? 1u : 0u) | (g_mode == A30_GPU ? 2u : 4u));
+    g_perf->rotation = (uint32_t)g_rot;
+}
 
 static void on_signal(int sig)
 {
@@ -123,6 +239,7 @@ void a30_init(SDL_Window *win, SDL_Renderer *ren)
 
     a30_install_signals();
     SDL_ShowCursor(SDL_DISABLE);
+    perf_open();
 
     if (rot && *rot) {
         g_rot = atoi(rot);
@@ -215,14 +332,17 @@ static void cpu_present(SDL_Renderer *ren)
     SDL_RenderClear(ren);
     SDL_RenderCopy(ren, out, NULL, NULL);
     SDL_RenderPresent(ren);
-    pace();
 }
 
 void a30_present(SDL_Renderer *ren)
 {
+    Uint64 t0;
     if (!ren) return;
-    if (g_mode == A30_CPU || !g_tex || !g_src) { cpu_present(ren); return; }
-    {
+    perf_open();
+    t0 = SDL_GetPerformanceCounter();
+    if (g_mode == A30_CPU || !g_tex || !g_src) {
+        cpu_present(ren);
+    } else {
         /* the landscape 640x480 rectangle, centred in the 480x640 window,
            turned a quarter turn about its own centre */
         SDL_Rect dst;
@@ -233,8 +353,9 @@ void a30_present(SDL_Renderer *ren)
         SDL_RenderClear(ren);
         SDL_RenderCopyEx(ren, g_tex, NULL, &dst, (double)g_rot, NULL, SDL_FLIP_NONE);
         SDL_RenderPresent(ren);
-        pace();
     }
+    perf_note(t0);
+    pace();
 }
 
 /* ---- the message screen ------------------------------------------------- */

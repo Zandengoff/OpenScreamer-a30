@@ -31,6 +31,9 @@ int  a30_wants_texture(void);
 /* clear/copy/present, rotated and scaled into the 480x640 window */
 void a30_present(SDL_Renderer *ren);
 
+/* the profiler's game number (1 or 2), for the shared counters */
+void a30_perf_game(int game);
+
 /* a message on the panel (missing files, no game); waits for a key or a few
    seconds, then returns.  Usable before the game's own SDL window exists. */
 void a30_fatal(const char *text);
