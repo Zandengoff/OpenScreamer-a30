@@ -308,5 +308,7 @@ probe) and `tools/s2_music.py` (Screamer 2's CD-DA tracks from the game's BIN/CU
 `track_NN.ogg/.mp3/.wav`; no game data in git).  The HOME button quits (GUIDE/MISC1, and
 KEY_HOME); SELECT+START held 2 s is the backup.  Automatic cars ignore the gear controls; the
 A30's shoulders are swapped in SDL (R1=leftshoulder), so R1 is gear up and L1 gear down.  The
-steering stick has a deadzone (`OS_A30_STICK_DEADZONE`, default 4915 raw units, ~15%).  Desktop
+steering stick has a deadzone (`OS_A30_STICK_DEADZONE`, default 4915 raw units, ~15%).  The
+small FPS counter is on by default at the top left (`OS_NOFPS=1` hides it); the profiler
+(struct in /dev/shm, read by `port/a30/perf.py`) keeps the numbers off the log.  Desktop
 builds are unaffected; `deploy.sh` uploads nothing without `--yes`.

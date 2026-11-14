@@ -9240,7 +9240,15 @@ static void fps_draw(void)
     mister_frame_done();                               /* MISTER: OS_FPSLOG=1 writes the real speed to the log; */
     return;                                            /* the number on the screen is the core's FPS Counter option */
 #endif
-    if (g_fps_on < 0) g_fps_on = getenv("OS_FPS") != NULL;
+    if (g_fps_on < 0) {
+#ifdef OS_A30
+        /* the A30 has no F5: the small counter is on unless OS_NOFPS or
+           OS_A30_FPS=0 says otherwise */
+        g_fps_on = getenv("OS_A30_FPS") ? atoi(getenv("OS_A30_FPS")) != 0 : !getenv("OS_NOFPS");
+#else
+        g_fps_on = getenv("OS_FPS") != NULL;
+#endif
+    }
     Uint32 now = SDL_GetTicks();
     frames++;
     if (now - since >= 500) { g_fps_shown = (int)((float)frames * 1000.0f / (float)(now - since) + 0.5f); frames = 0; since = now; }

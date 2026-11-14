@@ -107,11 +107,22 @@ buffer.  `OS_A30_ROTATE=90` turns the picture the other way; the launcher has
 a commented line for it.  `OS_A30_WINDOWED=1` is for a desktop test (a plain
 480×640 window instead of fullscreen).
 
-Useful log switches: `OS_FRAMELOG=1` (pictures a second and the port's work on
-one), `OS_FPSLOG=1`, `OS_MUSICLOG=1`, and `OS_NOSOUND`, `OS_NOMUSIC`,
-`OS_NOCARS` for isolating a slow picture.  `OS_INPUTLOG=1` writes the
+The small FPS counter is on by default in the game's top-left corner;
+`OS_NOFPS=1` (or `OS_A30_FPS=0`) hides it.  `OS_INPUTLOG=1` writes the
 controller's mapping, every control's changes and (in a race) the gearbox's
 state and each gear input to `log.txt`.
+
+The running profiler is in memory, not in `log.txt`: `a30.c` keeps frames,
+FPS, frame/work/present times (last, mean, max), size, game and rotation in a
+96-byte struct in `/dev/shm` (tmpfs).  Read it while the game runs with:
+
+```sh
+./port/a30/perf.py              # one reading
+./port/a30/perf.py --watch 1 --for 20
+```
+
+It uses `~/a30build/scp_x` (or `A30_SCPX`).  `OS_FRAMELOG=1` remains a
+developer switch, but the A30 measurements use the in-memory profiler.
 
 ## Music
 

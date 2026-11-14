@@ -58,8 +58,8 @@ def show(data, redraw=False):
     rot = v[rotation]
     if rot >= 0x80000000:
         rot -= 0x100000000
-    flags = v[flags]
-    how = ("vsync " if flags & 1 else "") + ("gpu" if flags & 2 else "cpu")
+    fl = v[flags]
+    how = ("vsync " if fl & 1 else "") + ("gpu" if fl & 2 else "cpu")
     line = ("frames %-8u fps %6.2f | frame %6.2f ms (mean %6.2f max %6.2f) | "
             "work %6.2f ms (mean %6.2f max %6.2f) | present %6.2f ms | "
             "%ux%u game %u %s rot %+d | up %us"
