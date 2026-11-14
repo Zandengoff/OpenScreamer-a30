@@ -1,0 +1,156 @@
+# OpenScreamer on the Miyoo A30
+
+The A30 is an ARMv7 (Allwinner A33, 4× Cortex-A7), 512 MB RAM, 480×640
+portrait panel at 60 Hz, running spruceOS with SDL2 2.26.1 (`mali` video
+driver, `opengles2` renderer) and glibc 2.23.
+
+OpenScreamer is a software rasteriser writing an 8-bit palette picture.  On
+the A30 the picture is scaled to 4:3 and turned a quarter turn by
+`port/src/a30.c`; the game itself, its menus and both games' data are
+unchanged.
+
+## Build
+
+The cross-build image is the one the other A30 ports use:
+
+```sh
+docker images | grep paperboat-a30        # paperboat-a30:build
+./port/a30/build.sh                       # -> port/a30/out/openscreamer
+```
+
+It configures `port/` with `-DOS_A30=ON`, the A30 SDL2 headers and the A30
+root filesystem, and builds an ARM hard-float executable (max glibc symbol
+2.7, well below the device's 2.23).  A plain `cmake -S port -B port/build`
+still builds the desktop program; the A30 code is behind `OS_A30`.
+
+`port/a30/probe.c` is a tiny picture test (no game data): it writes
+`probe_src.ppm` and `probe_out.ppm` through the same present code.  It can be
+built for the host with SDL2 or on the device with the A30 toolchain.
+
+## Package
+
+```sh
+./port/a30/stage.sh
+```
+
+This makes `port/a30/dist/`:
+
+```
+OpenScreamer.sh                 the launcher / menu entry
+OpenScreamer/
+  openscreamer                  the ARM binary
+  README.md
+  screamer/    DATA GFX CONFIG                    the user's Screamer
+  screamer2/   DATA GFX ANIMS CONFIG music        the user's Screamer 2
+```
+
+The GOG extras (`SCREAM2.bin`, `SCREAM2.cue`, DOSBox files, the .EXE files)
+are **not** copied: the port reads `DATA`/`GFX`/`ANIMS` directly.  The music
+comes from `game_data/Screamer 2/music` if it is already there, otherwise
+`tools/s2_music.py` makes it from the BIN/CUE.  Nothing here is uploaded to
+the device.
+
+## Install
+
+Copy `OpenScreamer.sh` and the `OpenScreamer/` folder together into
+`/mnt/SDCARD/Roms/A30PORTS/`, then launch **Games → Ports → OpenScreamer**.
+The first page asks which game to play; it remembers the last answer.  Both
+games' data is checked at start; a missing or damaged file is named on the
+panel (and in `log.txt`).
+
+`./port/a30/deploy.sh` prints the upload plan and does nothing; it requires
+`--yes` to copy anything to the device.  Do not run it until the destination
+and the build have been confirmed.
+
+## Controls
+
+The A30 reports an `Xbox 360 Controller` (11 buttons, 6 axes, one hat):
+
+| A30 | Race | Menus |
+|---|---|---|
+| A | accelerate | ENTER / choose |
+| B | brake | ESC / back |
+| d-pad | steer | move |
+| L / R | gear down / up | |
+| Y | next view (C) | |
+| X | radar zoom / mirror (M) | |
+| START | pause / ENTER | ENTER |
+| SELECT | ESC / pause screen | ESC |
+| SELECT + START, held 2 s | quit to the A30 menu | quit to the A30 menu |
+
+The game's own `CONFIG/CONTROLS.CFG` keyboard keys still work, and a USB
+keyboard can be used.  Screamer 2's `P` CD player is its pause screen;
+`M`/`R` toggles the mirror.
+
+## Picture
+
+Both games are shown 4:3, as their DOS versions were: 320×200 is scaled to
+640×480, 640×400 fills the panel with a slight vertical stretch.  Choose
+`RESOLUTION` in Screamer's OPTIONS or Screamer 2's GAME SETTINGS (or `-res
+high` for one run).  Both sizes are supported; high resolution is the target,
+and its frame rate must be confirmed on the device.
+
+The present is the GPU path by default (SDL's `opengles2` renderer, one
+scaled and rotated draw).  If the renderer is software, or
+`OS_A30_PRESENT=cpu` is set, the CPU path does the same through a 480×640
+buffer.  `OS_A30_ROTATE=90` turns the picture the other way; the launcher has
+a commented line for it.  `OS_A30_WINDOWED=1` is for a desktop test (a plain
+480×640 window instead of fullscreen).
+
+Useful log switches: `OS_FRAMELOG=1` (pictures a second and the port's work on
+one), `OS_FPSLOG=1`, `OS_MUSICLOG=1`, and `OS_NOSOUND`, `OS_NOMUSIC`,
+`OS_NOCARS` for isolating a slow picture.
+
+## Music
+
+Screamer 2's music is its CD's audio.  The GOG release carries the whole disc
+as `SCREAM2.bin` + `SCREAM2.cue`; the port cannot read the disc, but it plays
+files named `track_02.ogg` … `track_09.ogg` from `screamer2/music`.
+
+`tools/s2_music.py` extracts the CD-DA tracks from the BIN/CUE and re-encodes
+them.  It contains no game data and never writes into the repository.
+
+```sh
+# with ffmpeg on PATH
+python3 tools/s2_music.py --game "game_data/Screamer 2"
+
+# no ffmpeg: use the Docker image
+python3 tools/s2_music.py --game "game_data/Screamer 2" \
+    --ffmpeg-docker jrottenberg/ffmpeg:4.4-alpine
+
+# plain WAV, no encoder at all (the port reads it too; ~344 MB)
+python3 tools/s2_music.py --game "game_data/Screamer 2" --format wav
+
+# what is on the disc?
+python3 tools/s2_music.py --game "game_data/Screamer 2" --list
+```
+
+The tool detects the sample byte order (standard CD-DA is big-endian, but
+some BIN rips are little-endian), writes 44.1 kHz 16-bit stereo WAV, and
+encodes OGG (`libvorbis -q:a 5`) or MP3.  `--tracks 2-9`, `--force`,
+`--keep-wav` and `--out DIR` are available.  The output is the game's audio:
+never commit it.  `stage.sh` copies existing music or runs this tool.
+
+Screamer 1's music is FM (Nuked OPL3) and comes from its `DATA`; nothing has
+to be extracted.
+
+## Saves and logs
+
+The launcher sets `HOME` and `OPENSCREAMER_HOME` to the install folder, so
+`openscreamer.cfg`, records, championships, replays and ghosts stay in
+`A30PORTS/OpenScreamer/`.  The last three runs' output is `log.txt`,
+`log.1.txt`, `log.2.txt`.
+
+## Layout of the A30 code
+
+| File | What |
+|---|---|
+| `port/src/a30.[ch]` | present (GPU/CPU), rotation, signals, message screen |
+| `port/src/a30_font8x8.h` | public-domain 8×8 font for the message screen |
+| `port/src/a30_glibc.h` | `expf`/`powf` at glibc 2.4 versions (the A30 has 2.23) |
+| `port/a30/toolchain-a30.cmake` | ARMv7 hard-float, `-no-pie`, `-static-libgcc` |
+| `port/a30/build.sh`, `stage.sh`, `deploy.sh` | cross-build, package, (confirmed) upload |
+| `port/a30/probe.c` | picture/rotation test with no game data |
+| `tools/s2_music.py` | CD music extraction and re-encoding |
+
+The A30 work is on branch `a30`; the desktop and MiSTer builds are untouched.

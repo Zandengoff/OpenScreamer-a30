@@ -1,9 +1,13 @@
 # the game itself and everything made from it: never in the repository
-/screamer/
-/screamer2/
+/screamer
+/screamer2
+/game_data/
 /build/
 # builds
 /port/build/
+/port/build-a30/
+/port/a30/out/
+/port/a30/dist/
 __pycache__/
 *.pyc
 # what the program writes when it is run from here: settings, saves, pictures

@@ -11,6 +11,9 @@
 #ifdef MISTER_HYBRID
 #include "mister.h"
 #endif
+#ifdef OS_A30
+#include "a30.h"
+#endif
 #ifdef _WIN32
 /*
  * WINDOWS (MinGW-w64; tools/release_windows.sh).  What differs is all in this
@@ -488,6 +491,18 @@ static void game_check(void)
             mister_fatal(text);
         }
 #endif
+#ifdef OS_A30
+        {
+            /* A30: there is no console on the device; say it on the panel */
+            char text[1400];
+            snprintf(text, sizeof text,
+                     "%d of the game's files are missing or damaged:%.1000s\n\n"
+                     "Put a complete copy of the game's folder next to the program, named \"%s\", "
+                     "or name it with -data DIR. The full list is in log.txt.",
+                     nbad, bad, K->game == 2 ? "screamer2" : "screamer");
+            a30_fatal(text);
+        }
+#endif
         fprintf(stderr, "openscreamer: %d of the game's files cannot be used:%s\n"
                         "Say where a complete copy of the game is with -data DIR (the folder that holds its\n"
                         "DATA and GFX folders), or put it next to the program as \"%s\".\n", nbad, bad,
@@ -751,6 +766,17 @@ void os_init(int argc, char **argv)
 #ifdef _WIN32
         win_fatal("The game was not found.\n\nOpenScreamer needs a copy of the original Screamer: put the game's folder "
                   "(the one that holds DATA and GFX) next to openscreamer.exe, named \"screamer\".");
+#endif
+#ifdef OS_A30
+        {
+            char text[900];
+            snprintf(text, sizeof text,
+                     "NO GAME FOUND\n\nNo copy of the game is at:\n%.300s\n\n"
+                     "Put the game's folder next to the program as \"screamer\" or \"screamer2\" "
+                     "(the folder holding DATA and GFX; Screamer 2 also needs ANIMS), or name it with -data DIR.",
+                     K->data);
+            a30_fatal(text);
+        }
 #endif
         exit(1);
     }

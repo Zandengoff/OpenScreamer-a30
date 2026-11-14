@@ -299,3 +299,10 @@ use `SDL_RENDER_DRIVER=software`); GitHub release `v<version>`, pre-release whil
 its own CLAUDE.md), taking this source as a submodule. Branch `mister` is kept equal to
 `main`: work on either, fast-forward the other. The FM chip is in the framework
 (`~/Hybrid_MiSTer`, host version 10, jtopl); there only `fmchip.c` is replaced.
+
+**Miyoo A30** (branch `a30`): ARMv7, 480 x 640 portrait panel, SDL2 2.26.1 `mali`, glibc
+2.23.  Everything is behind `OS_A30`: `port/src/a30.c` (GPU/CPU scaled and rotated present,
+SIGTERM/SIGINT with a 5 s alarm, message screen), `a30_glibc.h` (expf/powf at GLIBC_2.4),
+`port/a30/` (toolchain, build/stage/deploy, probe) and `tools/s2_music.py` (Screamer 2's
+CD-DA tracks from the game's BIN/CUE to `track_NN.ogg/.mp3/.wav`; no game data in git).
+Desktop builds are unaffected; `deploy.sh` uploads nothing without `--yes`.

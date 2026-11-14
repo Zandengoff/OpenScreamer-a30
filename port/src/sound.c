@@ -276,6 +276,9 @@ int snd_init(const char *sound_dir, const char *list_file)
     memset(&want, 0, sizeof want);
     want.freq = RATE_OUT * 2;               /* see callback() */
     want.samples = 1024;                    /* (the PC's 512 at 22050 before: the same time) */
+#ifdef OS_A30
+    want.samples = 2048;                    /* (a larger block under ALSA: no underruns) */
+#endif
     want.format = AUDIO_S16SYS;
     want.channels = 2;
     want.callback = callback;

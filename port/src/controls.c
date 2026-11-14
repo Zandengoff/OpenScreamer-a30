@@ -280,6 +280,27 @@ int controls_poll(SDL_Event *ev)
 {
     static SDL_Keycode down_key[SDL_CONTROLLER_BUTTON_MAX], pending;
     if (!g_pad) pad_find();
+#ifdef OS_A30
+    {
+        /* SELECT (BACK) + START held two seconds: leave to the A30 menu */
+        static Uint32 both_since;
+        const int both = g_pad &&
+            SDL_GameControllerGetButton(g_pad, SDL_CONTROLLER_BUTTON_BACK) &&
+            SDL_GameControllerGetButton(g_pad, SDL_CONTROLLER_BUTTON_START);
+        if (both) {
+            const Uint32 now = SDL_GetTicks();
+            if (!both_since) both_since = now ? now : 1;
+            else if (now - both_since >= 2000) {
+                both_since = 0;
+                memset(ev, 0, sizeof *ev);
+                ev->type = SDL_QUIT;
+                return 1;
+            }
+        } else {
+            both_since = 0;
+        }
+    }
+#endif
     if (pending) {                               /* (the stick straight across: the new arrow after the old one's release) */
         const SDL_Keycode k = pending;
         pending = 0;

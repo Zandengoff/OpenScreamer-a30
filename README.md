@@ -73,6 +73,24 @@ The same source runs on the MiSTer FPGA as a hybrid core:
 `port/src/mister.c` and behind `MISTER_HYBRID`; an ordinary build has none of it).
 `tools/release_linux.sh` and `tools/release_windows.sh` (MinGW-w64, on Linux) make the releases.
 
+### Miyoo A30
+
+The same source also runs on the Miyoo A30 (ARMv7, 480 × 640 portrait panel, SDL2 `mali`).
+Both games are in one entry: the first page chooses, and both are shown 4:3 at 320 × 200 or
+640 × 400.  The A30 code is behind `OS_A30` (`port/src/a30.c`), so desktop and MiSTer builds
+are unchanged.  Build and package with the A30 cross-build image:
+
+```sh
+./port/a30/build.sh        # -> port/a30/out/openscreamer
+./port/a30/stage.sh        # -> port/a30/dist/ (binary, launcher, game data, music)
+```
+
+`port/a30/deploy.sh` only prints its upload plan unless given `--yes`.  Screamer 2's CD music
+is extracted from the game's own `SCREAM2.bin`/`.cue` and re-encoded by
+`tools/s2_music.py` (see `port/a30/README.md`); the generated audio is never in the
+repository.
+
+
 ## Credits
 
 - *Screamer* is by Graffiti (later Milestone), *Screamer 2* by Milestone, both published by

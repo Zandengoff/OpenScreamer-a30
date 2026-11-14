@@ -33,6 +33,9 @@
 #include "port.h"
 #include "s2_port.h"
 #include "controls.h"
+#ifdef OS_A30
+#include "a30.h"
+#endif
 #include <setjmp.h>
 
 /* every event loop gets the game controller's buttons as keys (controls.c), and F5 -- the
@@ -370,6 +373,15 @@ static jmp_buf *g_next_part;           /* where os_go() jumps back to: the loop 
 #define SDL_RenderPresent(r)              ((void)0)
 #endif
 
+#ifdef OS_A30
+/* A30: "clear, copy, present" is one call too (a30.c): it scales the picture
+   to 4:3 and turns it into the 480x640 portrait panel.  The last expanded
+   picture was handed to a30_frame() in show_pixels below. */
+#define SDL_RenderClear(r)                ((void)0)
+#define SDL_RenderCopy(r, t, a, b)        ((void)0)
+#define SDL_RenderPresent(r)              a30_present((r))
+#endif
+
 /* MISTER: where a picture's time goes, for the log (mister.c).  0 the game's
    own work is done, 1 sky and clearing, 2 the scene worked out, 5 and filled;
    then the rest (3). */
@@ -393,6 +405,21 @@ static SDL_Window *sys_window(SDL_Renderer **ren)
         /* MISTER: the window is the core's screen, as big as the picture (its
            size picks the video mode) */
         win = SDL_CreateWindow("OpenScreamer", 0, 0, FB_W, FB_H, 0);
+#elif defined(OS_A30)
+        /* A30: the panel is 480x640 portrait.  The picture is turned into it
+           by a30_present(); nearest-neighbour keeps the game's pixels crisp.
+           The OPENGL window is for SDL's opengles2 renderer; if the driver
+           cannot make one, a plain window and the CPU present still work. */
+        SDL_SetHint(SDL_HINT_RENDER_SCALE_QUALITY, "0");
+        SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_ES);
+        SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 2);
+        SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 0);
+        {
+            const Uint32 base = getenv("OS_A30_WINDOWED") ? 0 : SDL_WINDOW_FULLSCREEN;
+            win = SDL_CreateWindow("OpenScreamer", 0, 0, 480, 640, base | SDL_WINDOW_OPENGL);
+            if (!win)
+                win = SDL_CreateWindow("OpenScreamer", 0, 0, 480, 640, base);
+        }
 #else
         win = SDL_CreateWindow("OpenScreamer", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,
                                960, 720, SDL_WINDOW_RESIZABLE);
@@ -402,6 +429,18 @@ static SDL_Window *sys_window(SDL_Renderer **ren)
            surface (mister_show(), in the place of SDL_UpdateTexture below) */
         SDL_Renderer *r = (SDL_Renderer *)win;
         if (!win) fprintf(stderr, "no picture: %s\n", SDL_GetError());
+#elif defined(OS_A30)
+        /* the A30's SDL picks its mali/opengles2 renderer; a software one is
+           the last resort (a30_present then turns the picture on the CPU) */
+        SDL_Renderer *r = win ? SDL_CreateRenderer(win, -1, SDL_RENDERER_ACCELERATED | SDL_RENDERER_PRESENTVSYNC) : NULL;
+        if (!r && win) r = SDL_CreateRenderer(win, -1, SDL_RENDERER_ACCELERATED);
+        if (!r && win) {
+            SDL_DestroyWindow(win);
+            win = SDL_CreateWindow("OpenScreamer", 0, 0, 480, 640,
+                                   getenv("OS_A30_WINDOWED") ? 0 : SDL_WINDOW_FULLSCREEN);
+            r = win ? SDL_CreateRenderer(win, -1, SDL_RENDERER_SOFTWARE) : NULL;
+        }
+        if (!r) fprintf(stderr, "a30: no picture: %s\n", SDL_GetError());
 #else
         SDL_Renderer *r = win ? SDL_CreateRenderer(win, -1, SDL_RENDERER_ACCELERATED | SDL_RENDERER_PRESENTVSYNC) : NULL;
         if (!r) fprintf(stderr, "no %s: %s\n", win ? "renderer" : "window", SDL_GetError());
@@ -413,6 +452,13 @@ static SDL_Window *sys_window(SDL_Renderer **ren)
 #endif
         os_slot_set(0, win); os_slot_set(1, r);
     }
+#ifdef OS_A30
+    /* os_state_restore() wipes the program's statics between parts, so the
+       present's mode and rotation are set again for every part (the window
+       and renderer themselves live in the slots). */
+    if (os_slot(0) && os_slot(1))
+        a30_init((SDL_Window *)os_slot(0), (SDL_Renderer *)os_slot(1));
+#endif
     if (ren) *ren = os_slot(1);
     return win;
 }
@@ -449,7 +495,13 @@ static void show_pixels(SDL_Texture *tex, const uint8_t *pixels, int rows)
 #else
     static uint32_t rgb[FB_MAXW * (FB_MAXH + 40)];
     for (int i = 0; i < FB_W * rows; i++) rgb[i] = pal[pixels[i]];
+#ifdef OS_A30
+    if (a30_wants_texture())
+        SDL_UpdateTexture(tex, NULL, rgb, FB_W * (int)sizeof(uint32_t));
+    a30_frame(tex, rgb, FB_W, rows);
+#else
     SDL_UpdateTexture(tex, NULL, rgb, FB_W * (int)sizeof(uint32_t));
+#endif
 #endif
     g_show_fade = 1.0f; g_show_to_k = 0.0f;
 }
@@ -9107,6 +9159,15 @@ static void fps_toggle(void)
    no screen sees it */
 static int poll_event(SDL_Event *e)
 {
+#ifdef OS_A30
+    /* the A30's menu (SIGTERM) or the quit button combination: leave as a
+       closed window does, so the launcher gets its exit code back */
+    if (a30_quit_requested()) {
+        memset(e, 0, sizeof *e);
+        e->type = SDL_QUIT;
+        return 1;
+    }
+#endif
     for (;;) {
         if (!controls_poll(e)) return 0;
         if (e->type == SDL_KEYDOWN && e->key.keysym.sym == SDLK_F5) { if (!e->key.repeat) fps_toggle(); continue; }
@@ -10046,6 +10107,10 @@ static int session(int argc, char **argv);
  */
 int main(int argc, char **argv)
 {
+#ifdef OS_A30
+    a30_install_signals();
+    setvbuf(stdout, NULL, _IOLBF, 0);      /* the launcher keeps the log */
+#endif
     os_init(argc, argv);
     os_state_save();
     static jmp_buf back;                     /* (static: it is put back with everything else, and set again below) */

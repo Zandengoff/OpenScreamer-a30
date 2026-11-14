@@ -13,8 +13,33 @@ add_compile_options(-Wall -Wextra -O2 -fno-math-errno)
 
 # SDL2 rather than SDL3: the MiSTer ARM toolchain and the hybrid-core
 # scaffolding are built around SDL2.
-find_package(PkgConfig REQUIRED)
-pkg_check_modules(SDL2 REQUIRED sdl2)
+option(MISTER_HYBRID "Build for the MiSTer hybrid core (needs SDL2 with the MiSTer drivers)" OFF)
+option(OS_A30 "Build for the Miyoo A30 (ARMv7, SDL2 mali, 480x640 panel)" OFF)
+if(OS_A30 AND MISTER_HYBRID)
+  message(FATAL_ERROR "OS_A30 and MISTER_HYBRID are separate targets")
+endif()
+
+if(OS_A30)
+  # The cross-build image (paperboat-a30:build) carries the A30 root
+  # filesystem and SDL2 2.26.1.  Paths can be overridden for another
+  # toolchain/sysroot.
+  set(A30_SDL2_INCLUDE "/workspace/SDL2-2.26.1/include" CACHE PATH "SDL2 2.26.1 headers")
+  set(A30_LIB_DIR "/workspace/miyooa30/usr/miyoo/lib" CACHE PATH "A30 runtime libraries")
+  set(A30_USR_LIB_DIR "/workspace/miyooa30/usr/lib" CACHE PATH "A30 system libraries")
+  if(NOT EXISTS "${A30_SDL2_INCLUDE}/SDL.h")
+    message(FATAL_ERROR "OS_A30 needs SDL2 headers in ${A30_SDL2_INCLUDE}")
+  endif()
+  if(NOT EXISTS "${A30_LIB_DIR}/libSDL2-2.0.so.0")
+    message(FATAL_ERROR "OS_A30 needs the A30 libSDL2-2.0.so.0 in ${A30_LIB_DIR}")
+  endif()
+  set(SDL2_INCLUDE_DIRS "${A30_SDL2_INCLUDE}")
+  set(SDL2_LIBRARIES "${A30_LIB_DIR}/libSDL2-2.0.so.0")
+  set(SDL2_LIBRARY_DIRS "${A30_LIB_DIR}" "${A30_USR_LIB_DIR}")
+  message(STATUS "Miyoo A30: SDL2 ${A30_SDL2_INCLUDE}, libraries ${A30_LIB_DIR}")
+else()
+  find_package(PkgConfig REQUIRED)
+  pkg_check_modules(SDL2 REQUIRED sdl2)
+endif()
 
 set(OS_SOURCES
   src/main.c
@@ -33,12 +58,15 @@ set(OS_SOURCES
   src/s2_hooks.c
 )
 
+if(OS_A30)
+  list(APPEND OS_SOURCES src/a30.c)
+endif()
+
 # MISTER (branch mister): the hybrid core.  SDL is the framework's, linked
 # statically with its "mister" drivers.  The port puts its own statics back
 # between the parts of the program (port.c), which must not touch a library
 # linked into the same program: so the port's objects are joined into one and
 # their .data and .bss renamed, and port.c saves those two sections only.
-option(MISTER_HYBRID "Build for the MiSTer hybrid core (needs SDL2 with the MiSTer drivers)" OFF)
 if(MISTER_HYBRID)
   add_library(os_objects OBJECT ${OS_SOURCES} src/mister.c)
   target_compile_definitions(os_objects PRIVATE MISTER_HYBRID=1 OS_OWN_SECTIONS=1)
@@ -61,6 +89,12 @@ if(MISTER_HYBRID)
   set(SDL2_LIBRARY_DIRS ${SDL2_STATIC_LIBRARY_DIRS})
 else()
   add_executable(openscreamer ${OS_SOURCES})
+  if(OS_A30)
+    target_compile_definitions(openscreamer PRIVATE OS_A30=1)
+    # keep expf/powf at their glibc 2.4 versions (the A30 has no 2.27)
+    target_compile_options(openscreamer PRIVATE
+      -include ${CMAKE_CURRENT_SOURCE_DIR}/src/a30_glibc.h)
+  endif()
   set(OS_VERSION_FOR openscreamer)
   set(OS_COMPILED openscreamer)
 endif()
@@ -74,6 +108,14 @@ add_dependencies(${OS_VERSION_FOR} os_version)
 
 if(NOT MISTER_HYBRID)
   target_include_directories(openscreamer PRIVATE ${SDL2_INCLUDE_DIRS} ${CMAKE_CURRENT_BINARY_DIR})
+  if(OS_A30)
+    # a picture/rotation check that needs no game data (port/a30/probe.c)
+    add_executable(a30probe a30/probe.c src/a30.c)
+    target_compile_definitions(a30probe PRIVATE OS_A30=1 OS_PORT_IMPL=1)
+    target_include_directories(a30probe PRIVATE src ${SDL2_INCLUDE_DIRS})
+    target_link_directories(a30probe PRIVATE ${SDL2_LIBRARY_DIRS})
+    target_link_libraries(a30probe PRIVATE ${SDL2_LIBRARIES} m)
+  endif()
 endif()
 target_link_directories(openscreamer PRIVATE ${SDL2_LIBRARY_DIRS})
 target_link_libraries(openscreamer PRIVATE ${SDL2_LIBRARIES} m)
@@ -117,5 +159,10 @@ endif()
 # written, in the written order (long double is double there: the x87's 53 bits)
 if(MISTER_HYBRID)
   list(APPEND S2_OPTS "-fno-fast-math")
+endif()
+# A30: the Cortex-A7's VFPv4 can fuse a multiply and an add; the game's sums
+# must be made as written, one rounding at a time, so never contract them.
+if(OS_A30)
+  list(APPEND S2_OPTS "-fno-fast-math" "-ffp-contract=off" "-fno-tree-vectorize")
 endif()
 set_source_files_properties(src/s2_hooks.c PROPERTIES COMPILE_OPTIONS "${S2_OPTS}")
