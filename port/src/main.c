@@ -9696,9 +9696,16 @@ static int menu_run(int *track, int *car)
             SDL_RenderCopy(ren, tex, NULL, NULL);
             SDL_RenderPresent(ren); res_started();
             SDL_Event ev;
+            const int frame_page = page;        /* items and n belong to this page */
             while (SDL_PollEvent(&ev)) {
                 if (ev.type == SDL_QUIT) result = 0;
                 if (ev.type != SDL_KEYDOWN) continue;
+                /* A key can change the page (ENTER on NORMAL GAME goes to the
+                   name screen, ESC goes to the chooser).  The next event in the
+                   same poll must not index sel[page] with the new page against
+                   the old page's items: that was the menu crash.  Leave the
+                   poll; the next frame builds the new page. */
+                if (page != frame_page) break;
                 const menu_item *it = &items[sel[page]];
                 idle = 0.0f;
                 CHEAT_KEY(ev.key.keysym.sym);
