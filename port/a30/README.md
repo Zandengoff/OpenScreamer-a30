@@ -92,6 +92,11 @@ up and L1 is gear down**.  The steering stick uses a deadzone of its own
 (about 15% of the raw range; `OS_A30_STICK_DEADZONE=n` changes it, 0 removes
 it).  A crash writes its signal, address and a backtrace to `log.txt`.
 
+**ENTER YOUR NAME** (Screamer 1, and a championship): LEFT / RIGHT turn the
+alphabet, **A** takes the letter and moves to the next one, **B** goes back to
+the letter before, and the third letter taken goes on to the next screen.  UP
+and DOWN do nothing there.
+
 **The A30 has no keyboard, and the port ignores every keyboard key on it.**
 The device's `joystickinput` daemon turns the pad into keyboard keys; those
 arrived as a second copy of every press (one ENTER on the track screen ran

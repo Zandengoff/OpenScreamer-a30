@@ -9640,12 +9640,15 @@ static int menu_run(int *track, int *car)
                     continue;
                 }
                 CHEAT_KEY(key);
-                /* 0x284c1, 0x283d1: UP / DOWN go from letter to letter; 0x28696,
-                   0x2882e: LEFT / RIGHT turn the alphabet.  ONE alphabet position
-                   serves all three letters, as in the game */
-                if (key == SDLK_UP && name_pos > 0)   { name_pos--; snd_play(5); }
-                if (key == SDLK_DOWN && name_pos < 2) { name_pos++; snd_play(5); }
-                if ((key == SDLK_LEFT || key == SDLK_RIGHT) && g_mc.f < 0.1f) {      /* 0x28819: one step at a time */
+                /* ENTER YOUR NAME, the A30's way (Danik, 2026-11-14): LEFT /
+                   RIGHT turn the alphabet (0x28819, one step at a time), A takes
+                   the letter and goes on to the next one, B goes back to the
+                   letter before, and the third letter taken goes on to the next
+                   screen.  UP and DOWN do nothing: they were the original's
+                   letter-to-letter keys, and a d-pad press there moved the
+                   selection by itself.  ONE alphabet position serves all three
+                   letters, as in the game (0x284c1, 0x28696, 0x2882e) */
+                if ((key == SDLK_LEFT || key == SDLK_RIGHT) && g_mc.f < 0.1f) {
                     name_letter += key == SDLK_RIGHT ? 1 : -1;
                     if (name_letter < 0) name_letter = 25;
                     if (name_letter > 25) name_letter = 0;
@@ -9654,10 +9657,19 @@ static int menu_run(int *track, int *car)
                     ms_cam_go(sinf(a) * 4500.0f, 1800.0f, cosf(a) * 4500.0f, (float)name_letter * 0.24166098f);
                 }
                 if (key == SDLK_RETURN || key == SDLK_KP_ENTER || key == SDLK_SPACE) {   /* 0x29005 */
-                    save_write();
-                    page = next_page; screen = next_screen; snd_play(0);
+                    if (name_pos < 2) { name_pos++; snd_play(5); }
+                    else { save_write(); page = next_page; screen = next_screen; snd_play(0); }
                 }
-                if (key == SDLK_ESCAPE) { page = 0; snd_play(0); }
+                if (key == SDLK_ESCAPE) {
+                    if (name_pos > 0) {                 /* back to the letter before */
+                        name_pos--;
+                        name_letter = g_save.name[name_pos] - 'A';
+                        if (name_letter < 0 || name_letter > 25) name_letter = 0;
+                        float a = (float)name_letter * -0.24166098f;
+                        ms_cam_go(sinf(a) * 4500.0f, 1800.0f, cosf(a) * 4500.0f, (float)name_letter * 0.24166098f);
+                        snd_play(5);
+                    } else { page = 0; snd_play(0); }   /* from the first: back to the menu */
+                }
             }
             continue;
         }
