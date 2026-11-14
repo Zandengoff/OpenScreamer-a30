@@ -307,7 +307,7 @@ SIGTERM/SIGINT with a 5 s alarm, SIGSEGV/SIGBUS/SIGABRT backtrace to log.txt, me
 probe) and `tools/s2_music.py` (Screamer 2's CD-DA tracks from the game's BIN/CUE to
 `track_NN.ogg/.mp3/.wav`; no game data in git).  The HOME button quits (GUIDE/MISC1, and
 KEY_HOME); SELECT+START held 2 s is the backup.  Automatic cars ignore the gear controls; the
-A30's shoulders are swapped in SDL (R1=leftshoulder), so R1 is gear up and L1 gear down.  The
+A30's shoulders are a setting (`OS_A30_SHOULDERS=swap`; default: right-hand shoulder gear up).  The
 steering stick has a deadzone (`OS_A30_STICK_DEADZONE`, default 4915 raw units, ~15%).  The
 small FPS counter is off by default; **L2** toggles it (`OS_A30_FPS=1` starts it on), R2 is
 unmapped, and the profiler (struct in /dev/shm, read by `port/a30/perf.py`) keeps the numbers

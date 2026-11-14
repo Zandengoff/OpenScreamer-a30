@@ -16,6 +16,10 @@
 # a landscape window when developing on a desktop):
 # export OS_A30_ROTATE=90
 #
+# If the shoulder buttons are the wrong way round (R1 changes gear down),
+# uncomment this to exchange them:
+# export OS_A30_SHOULDERS=swap
+#
 # The steering stick's deadzone, in raw SDL units (default 4915, about
 # 15% of the range; 0 = none):
 # export OS_A30_STICK_DEADZONE=4915

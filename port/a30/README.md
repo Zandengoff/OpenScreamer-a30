@@ -86,9 +86,10 @@ R2 is unmapped and L2 does not brake.  An automatic car changes gear by
 itself: **L1/R1 do
 nothing** in it (they work only in a manual car), and a pressed gear control
 is kept out of the game's records when the car is automatic.  The A30's
-shoulders are wired the other way round from SDL's names (R1 is
-`leftshoulder`, L1 is `rightshoulder`); the port swaps them so **R1 is gear
-up and L1 is gear down**.  The steering stick uses a deadzone of its own
+shoulders' SDL names differ between units, so the pair is a setting:
+by default the **right-hand shoulder is gear up** and the left-hand one gear
+down; `OS_A30_SHOULDERS=swap` in the launcher exchanges them if your R1 and L1
+are the other way round.  The steering stick uses a deadzone of its own
 (about 15% of the raw range; `OS_A30_STICK_DEADZONE=n` changes it, 0 removes
 it).  A crash writes its signal, address and a backtrace to `log.txt`.
 

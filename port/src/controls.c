@@ -139,11 +139,29 @@ void controls_menu_mode(int on) { g_menu = on; }
 void controls_start_back(SDL_Keycode start, SDL_Keycode back) { g_start_key = start; g_back_key = back; }
 
 #ifdef OS_A30
-/* The A30's shoulder buttons are wired the other way round from SDL's names:
-   its R1 arrives as leftshoulder (b4) and its L1 as rightshoulder (b5).  The
-   log's mapping string shows this; swap them so R1 is gear up and L1 down. */
-#define PAD_GEAR_UP   SDL_CONTROLLER_BUTTON_LEFTSHOULDER
-#define PAD_GEAR_DOWN SDL_CONTROLLER_BUTTON_RIGHTSHOULDER
+/* THE SHOULDERS.  The device's own labels and SDL's names do not agree on
+   every unit, so the pair is a setting rather than a guess: by default the
+   right-hand shoulder is gear up and the left-hand one gear down, and
+   OS_A30_SHOULDERS=swap exchanges them for a unit whose R1 and L1 are the
+   other way round.  (The mapping string in the log, with OS_INPUTLOG=1,
+   shows which SDL button each shoulder is.) */
+static int pad_gear_up(void)
+{
+    static int b = -1;
+    if (b < 0) {
+        const char *s = getenv("OS_A30_SHOULDERS");
+        b = (s && !strcmp(s, "swap")) ? SDL_CONTROLLER_BUTTON_LEFTSHOULDER
+                                      : SDL_CONTROLLER_BUTTON_RIGHTSHOULDER;
+    }
+    return b;
+}
+static int pad_gear_down(void)
+{
+    return pad_gear_up() == SDL_CONTROLLER_BUTTON_RIGHTSHOULDER
+         ? SDL_CONTROLLER_BUTTON_LEFTSHOULDER : SDL_CONTROLLER_BUTTON_RIGHTSHOULDER;
+}
+#define PAD_GEAR_UP   pad_gear_up()
+#define PAD_GEAR_DOWN pad_gear_down()
 #else
 #define PAD_GEAR_UP   SDL_CONTROLLER_BUTTON_RIGHTSHOULDER
 #define PAD_GEAR_DOWN SDL_CONTROLLER_BUTTON_LEFTSHOULDER
@@ -457,6 +475,11 @@ int controls_poll(SDL_Event *ev)
             const int b = ev->cbutton.button, down = ev->type == SDL_CONTROLLERBUTTONDOWN;
             if (b < 0 || b >= SDL_CONTROLLER_BUTTON_MAX) return 1;
             /* (up as the key it went down as, whatever the menu / race state is now) */
+#if defined(OS_A30)
+            if (getenv("OS_INPUTLOG") && (b == 4 || b == 5))
+                printf("input: shoulder SDL button %d (%s) %s\n", b,
+                       b == 4 ? "leftshoulder" : "rightshoulder", down ? "down" : "up");
+#endif
             const SDL_Keycode k = down ? button_key(b) : down_key[b];
             if (down) down_key[b] = k;
             else down_key[b] = 0;
