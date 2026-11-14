@@ -38,6 +38,19 @@
 #endif
 #include <setjmp.h>
 
+#ifdef OS_A30
+/* The A30 has no keyboard.  The only keys SDL would report are the stick
+   daemon's injected ones, which duplicate the pad; every place that used to
+   read the keyboard reads this empty table instead. */
+static const Uint8 *os_keys(void)
+{
+    static Uint8 none[SDL_NUM_SCANCODES];
+    return none;
+}
+#else
+#define os_keys() SDL_GetKeyboardState(NULL)
+#endif
+
 /* every event loop gets the game controller's buttons as keys (controls.c), and F5 -- the
    frames a second, on every screen -- is taken here (poll_event) */
 static int poll_event(SDL_Event *e);
@@ -6909,7 +6922,7 @@ static void s2_pause_draw(float dt)
     const int sel = g_s2_pz.cd_sel;
     hud_sprite_draw(button[sel][0], 0x61, g_s2_pz.pressed > g_s2_pz.clock ? button[sel][1] : button[sel][2]);
     if (sel == 4 || sel == 5) {                        /* (ENTER held: 480 a hundredth) */
-        const Uint8 *ks = SDL_GetKeyboardState(NULL);
+        const Uint8 *ks = os_keys();
         if (ks[SDL_SCANCODE_RETURN] || ks[SDL_SCANCODE_KP_ENTER]) {
             s2_volume_set(g_s2_pz.chan, s2_volume(g_s2_pz.chan) + (sel == 4 ? -1 : 1) * (int)(dt * 100.0f * 480.0f));
             if (g_s2_pz.chan == 0) snd_cd_volume((float)(s2_volume(0) >> 7) / 255.0f);
@@ -9187,6 +9200,14 @@ static int poll_event(SDL_Event *e)
     for (;;) {
         if (!controls_poll(e)) return 0;
 #ifdef OS_A30
+        /* The A30's stick daemon injects keyboard keys for the pad, so one
+           press arrived twice (a second ENTER started the race from the track
+           screen, and the arrows moved two lines).  Only the port's own pad
+           events count; OS_A30_KEYS=1 lets a USB keyboard through. */
+        if ((e->type == SDL_KEYDOWN || e->type == SDL_KEYUP) && !controls_key_from_pad)
+            continue;
+#endif
+#ifdef OS_A30
         /* the A30's HOME button also arrives as the keyboard's HOME on some
            firmware: it ends the program like the menu button does */
         if (e->type == SDL_KEYDOWN && e->key.keysym.sym == SDLK_HOME) {
@@ -9429,6 +9450,14 @@ static int menu_run(int *track, int *car)
     int ntyped = 0, cheat_word = getenv("OS_CHEAT") ? atoi(getenv("OS_CHEAT")) : 0, cheat_diff = 0;
     int result = -1, music_on = 0;
     while (result < 0) {
+        if (getenv("OS_MENULOG")) {
+            static int was_page = -99, was_screen = -99, was_pick = -99;
+            if (page != was_page || screen != was_screen || pick[screen] != was_pick) {
+                printf("menu: page %d screen %d pick %d,%d (mode %d)\n", page, screen, pick[0], pick[1], mode);
+                fflush(stdout);
+                was_page = page; was_screen = screen; was_pick = pick[screen];
+            }
+        }
         /* 0x29e47: the menu plays "music%d" of 0x1f00 = song_for(1), while MUSIC is on */
         if (!shotfile[0] && music_on != g_opt_music) {
             music_on = g_opt_music;
@@ -12096,7 +12125,7 @@ static int session(int argc, char **argv)
             default: break;
             }
         }
-        const Uint8 *keys = SDL_GetKeyboardState(NULL);
+        const Uint8 *keys = os_keys();
 
         /* [ ] HOME: move along the lap, in whatever mode */
         if (hop) {

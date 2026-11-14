@@ -43,4 +43,9 @@ const char *controls_key_name(int i);
    down -- as controls_read takes them); 0 if there is none */
 int controls_pad(int sw[6]);
 
+/* 1 when the event controls_poll() last returned was made from the pad's own
+   buttons, 0 when it came straight from SDL.  On the A30 the stick daemon
+   injects keyboard keys for the pad, so the A30 ignores the latter. */
+extern int controls_key_from_pad;
+
 #endif

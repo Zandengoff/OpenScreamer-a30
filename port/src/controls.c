@@ -39,6 +39,14 @@ static int g_gear_was[2];
 static int g_stick_was[2];                 /* the stick as menu arrows: -1 / 0 / +1, across and up-down */
 static SDL_Keycode g_start_key = SDLK_RETURN, g_back_key = SDLK_ESCAPE;   /* START and BACK (controls_start_back) */
 
+/* 1 when the event controls_poll() last returned was made from the pad's own
+   buttons (as_key), 0 when it came from SDL.  The A30's stick daemon
+   ("joystickinput") injects real keyboard keys for the pad -- a second ENTER
+   for one press, which started the race from the track screen -- so the A30
+   ignores keyboard events that are not the port's own.  OS_A30_KEYS=1 lets a
+   USB keyboard through again. */
+int controls_key_from_pad;
+
 #ifdef OS_A30
 /* The A30's HOME button arrives as SDL's Guide (b8); some firmware calls it
    MISC1.  Either ends the program, as the A30 menu would. */
@@ -139,29 +147,11 @@ void controls_menu_mode(int on) { g_menu = on; }
 void controls_start_back(SDL_Keycode start, SDL_Keycode back) { g_start_key = start; g_back_key = back; }
 
 #ifdef OS_A30
-/* THE SHOULDERS.  The device's own labels and SDL's names do not agree on
-   every unit, so the pair is a setting rather than a guess: by default the
-   right-hand shoulder is gear up and the left-hand one gear down, and
-   OS_A30_SHOULDERS=swap exchanges them for a unit whose R1 and L1 are the
-   other way round.  (The mapping string in the log, with OS_INPUTLOG=1,
-   shows which SDL button each shoulder is.) */
-static int pad_gear_up(void)
-{
-    static int b = -1;
-    if (b < 0) {
-        const char *s = getenv("OS_A30_SHOULDERS");
-        b = (s && !strcmp(s, "swap")) ? SDL_CONTROLLER_BUTTON_LEFTSHOULDER
-                                      : SDL_CONTROLLER_BUTTON_RIGHTSHOULDER;
-    }
-    return b;
-}
-static int pad_gear_down(void)
-{
-    return pad_gear_up() == SDL_CONTROLLER_BUTTON_RIGHTSHOULDER
-         ? SDL_CONTROLLER_BUTTON_LEFTSHOULDER : SDL_CONTROLLER_BUTTON_RIGHTSHOULDER;
-}
-#define PAD_GEAR_UP   pad_gear_up()
-#define PAD_GEAR_DOWN pad_gear_down()
+/* The A30's shoulder buttons are wired the other way round from SDL's names:
+   its R1 arrives as leftshoulder (b4) and its L1 as rightshoulder (b5).  The
+   log's mapping string shows this; swap them so R1 is gear up and L1 down. */
+#define PAD_GEAR_UP   SDL_CONTROLLER_BUTTON_LEFTSHOULDER
+#define PAD_GEAR_DOWN SDL_CONTROLLER_BUTTON_RIGHTSHOULDER
 #else
 #define PAD_GEAR_UP   SDL_CONTROLLER_BUTTON_RIGHTSHOULDER
 #define PAD_GEAR_DOWN SDL_CONTROLLER_BUTTON_LEFTSHOULDER
@@ -273,14 +263,23 @@ static int axis_stick(int raw)
 
 static int key_down(const Uint8 *keys, int i)
 {
+#ifdef OS_A30
+    (void)keys; (void)i;
+    return 0;                    /* the A30 has no keyboard: the pad is the input */
+#else
     return (g_key[i][0] != SDL_SCANCODE_UNKNOWN && keys[g_key[i][0]])
         || (g_key[i][1] != SDL_SCANCODE_UNKNOWN && keys[g_key[i][1]]);
+#endif
 }
 
 void controls_read(controls_state *out)
 {
     if (!g_ready) controls_init(NULL);
+#ifdef OS_A30
+    const Uint8 *keys = NULL;      /* no keyboard on the device */
+#else
     const Uint8 *keys = SDL_GetKeyboardState(NULL);
+#endif
     int sw[6], stick = 0, gas = 0, stop = 0;
     for (int i = 0; i < 6; i++) sw[i] = key_down(keys, i);
     /* A and Z as well, when they are nobody's: Alt is a poor gear lever under a window manager */
@@ -289,8 +288,12 @@ void controls_read(controls_state *out)
         if (g_key[i][0] == SDL_SCANCODE_A) a_free = 0;
         if (g_key[i][0] == SDL_SCANCODE_Z) z_free = 0;
     }
+#ifndef OS_A30
     if (a_free && keys[SDL_SCANCODE_A]) sw[4] = 1;
     if (z_free && keys[SDL_SCANCODE_Z]) sw[5] = 1;
+#else
+    (void)a_free; (void)z_free;
+#endif
     if (g_pad) {
         sw[0] |= SDL_GameControllerGetButton(g_pad, PAD_A);
         sw[1] |= SDL_GameControllerGetButton(g_pad, PAD_B);
@@ -349,6 +352,7 @@ static int as_key(SDL_Event *ev, SDL_Keycode sym, int down)
 {
     Uint32 stamp = ev->common.timestamp;
     memset(ev, 0, sizeof *ev);
+    controls_key_from_pad = 1;
     ev->type = down ? SDL_KEYDOWN : SDL_KEYUP;
     ev->key.timestamp = stamp;
     ev->key.state = down ? SDL_PRESSED : SDL_RELEASED;
@@ -409,6 +413,7 @@ static int fps_l2_event(SDL_Event *ev)
         ev->key.state = SDL_PRESSED;
         ev->key.keysym.sym = SDLK_F5;
         ev->key.keysym.scancode = SDL_SCANCODE_F5;
+        controls_key_from_pad = 1;
         return 1;
     }
     if (!l2) l2_was = 0;
@@ -419,6 +424,7 @@ static int fps_l2_event(SDL_Event *ev)
 int controls_poll(SDL_Event *ev)
 {
     static SDL_Keycode down_key[SDL_CONTROLLER_BUTTON_MAX], pending;
+    controls_key_from_pad = 0;
     if (!g_pad) pad_find();
 #ifdef OS_A30
     {
@@ -475,11 +481,6 @@ int controls_poll(SDL_Event *ev)
             const int b = ev->cbutton.button, down = ev->type == SDL_CONTROLLERBUTTONDOWN;
             if (b < 0 || b >= SDL_CONTROLLER_BUTTON_MAX) return 1;
             /* (up as the key it went down as, whatever the menu / race state is now) */
-#if defined(OS_A30)
-            if (getenv("OS_INPUTLOG") && (b == 4 || b == 5))
-                printf("input: shoulder SDL button %d (%s) %s\n", b,
-                       b == 4 ? "leftshoulder" : "rightshoulder", down ? "down" : "up");
-#endif
             const SDL_Keycode k = down ? button_key(b) : down_key[b];
             if (down) down_key[b] = k;
             else down_key[b] = 0;
