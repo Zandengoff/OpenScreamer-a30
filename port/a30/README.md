@@ -81,10 +81,12 @@ The A30 reports an `Xbox 360 Controller` (11 buttons, 6 axes, one hat):
 
 An automatic car changes gear by itself: **L1/R1 do nothing** in it (they work
 only in a manual car), and a pressed gear control is kept out of the game's
-records when the car is automatic.  The steering stick uses a small deadzone
-of its own (about 2.7% of the raw range; `OS_A30_STICK_DEADZONE=n` changes it,
-0 removes it).  A crash writes its signal, address and a backtrace to
-`log.txt`.
+records when the car is automatic.  The A30's shoulders are wired the other
+way round from SDL's names (R1 is `leftshoulder`, L1 is `rightshoulder`); the
+port swaps them so **R1 is gear up and L1 is gear down**.  The steering stick
+uses a small deadzone of its own (about 2.7% of the raw range;
+`OS_A30_STICK_DEADZONE=n` changes it, 0 removes it).  A crash writes its
+signal, address and a backtrace to `log.txt`.
 
 The game's own `CONFIG/CONTROLS.CFG` keyboard keys still work, and a USB
 keyboard can be used.  Screamer 2's `P` CD player is its pause screen;

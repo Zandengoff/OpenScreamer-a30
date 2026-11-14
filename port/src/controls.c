@@ -40,17 +40,13 @@ static int g_stick_was[2];                 /* the stick as menu arrows: -1 / 0 /
 static SDL_Keycode g_start_key = SDLK_RETURN, g_back_key = SDLK_ESCAPE;   /* START and BACK (controls_start_back) */
 
 #ifdef OS_A30
-/* The A30's HOME button: SDL calls it Guide (or MISC1), and on some firmware
-   it is the controller's last raw button.  Any of them ends the program, as
-   the A30 menu would. */
+/* The A30's HOME button arrives as SDL's Guide (b8); some firmware calls it
+   MISC1.  Either ends the program, as the A30 menu would. */
 static int a30_home_pressed(void)
 {
-    SDL_Joystick *js;
     if (!g_pad) return 0;
     if (SDL_GameControllerGetButton(g_pad, SDL_CONTROLLER_BUTTON_GUIDE)) return 1;
-    if (SDL_GameControllerGetButton(g_pad, SDL_CONTROLLER_BUTTON_MISC1)) return 1;
-    js = SDL_GameControllerGetJoystick(g_pad);
-    return js && SDL_JoystickGetButton(js, 10);
+    return SDL_GameControllerGetButton(g_pad, SDL_CONTROLLER_BUTTON_MISC1);
 }
 #endif
 
@@ -142,6 +138,17 @@ static void pad_find(void)
 void controls_menu_mode(int on) { g_menu = on; }
 void controls_start_back(SDL_Keycode start, SDL_Keycode back) { g_start_key = start; g_back_key = back; }
 
+#ifdef OS_A30
+/* The A30's shoulder buttons are wired the other way round from SDL's names:
+   its R1 arrives as leftshoulder (b4) and its L1 as rightshoulder (b5).  The
+   log's mapping string shows this; swap them so R1 is gear up and L1 down. */
+#define PAD_GEAR_UP   SDL_CONTROLLER_BUTTON_LEFTSHOULDER
+#define PAD_GEAR_DOWN SDL_CONTROLLER_BUTTON_RIGHTSHOULDER
+#else
+#define PAD_GEAR_UP   SDL_CONTROLLER_BUTTON_RIGHTSHOULDER
+#define PAD_GEAR_DOWN SDL_CONTROLLER_BUTTON_LEFTSHOULDER
+#endif
+
 static int axis_word(int raw);
 int controls_pad(int sw[6])
 {
@@ -165,8 +172,8 @@ int controls_pad(int sw[6])
     sw[1] = SDL_GameControllerGetButton(g_pad, SDL_CONTROLLER_BUTTON_B) || axis_word(SDL_GameControllerGetAxis(g_pad, SDL_CONTROLLER_AXIS_TRIGGERLEFT)) > 0x1ff;
     sw[2] = SDL_GameControllerGetButton(g_pad, SDL_CONTROLLER_BUTTON_DPAD_LEFT) || x < -16000;
     sw[3] = SDL_GameControllerGetButton(g_pad, SDL_CONTROLLER_BUTTON_DPAD_RIGHT) || x > 16000;
-    sw[4] = SDL_GameControllerGetButton(g_pad, SDL_CONTROLLER_BUTTON_RIGHTSHOULDER);
-    sw[5] = SDL_GameControllerGetButton(g_pad, SDL_CONTROLLER_BUTTON_LEFTSHOULDER);
+    sw[4] = SDL_GameControllerGetButton(g_pad, PAD_GEAR_UP);
+    sw[5] = SDL_GameControllerGetButton(g_pad, PAD_GEAR_DOWN);
     return 1;
 }
 
@@ -253,8 +260,8 @@ void controls_read(controls_state *out)
         sw[1] |= SDL_GameControllerGetButton(g_pad, SDL_CONTROLLER_BUTTON_B);
         sw[2] |= SDL_GameControllerGetButton(g_pad, SDL_CONTROLLER_BUTTON_DPAD_LEFT);
         sw[3] |= SDL_GameControllerGetButton(g_pad, SDL_CONTROLLER_BUTTON_DPAD_RIGHT);
-        sw[4] |= SDL_GameControllerGetButton(g_pad, SDL_CONTROLLER_BUTTON_RIGHTSHOULDER);
-        sw[5] |= SDL_GameControllerGetButton(g_pad, SDL_CONTROLLER_BUTTON_LEFTSHOULDER);
+        sw[4] |= SDL_GameControllerGetButton(g_pad, PAD_GEAR_UP);
+        sw[5] |= SDL_GameControllerGetButton(g_pad, PAD_GEAR_DOWN);
 #ifdef OS_A30
         stick = axis_stick(SDL_GameControllerGetAxis(g_pad, SDL_CONTROLLER_AXIS_LEFTX));
 #else
