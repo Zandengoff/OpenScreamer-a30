@@ -181,7 +181,10 @@ int controls_pad(int sw[6])
     SDL_GameControllerUpdate();
     const int x = SDL_GameControllerGetAxis(g_pad, SDL_CONTROLLER_AXIS_LEFTX);
     sw[0] = SDL_GameControllerGetButton(g_pad, PAD_A) || axis_word(SDL_GameControllerGetAxis(g_pad, SDL_CONTROLLER_AXIS_TRIGGERRIGHT)) > 0x1ff;
-    sw[1] = SDL_GameControllerGetButton(g_pad, PAD_B) || axis_word(SDL_GameControllerGetAxis(g_pad, SDL_CONTROLLER_AXIS_TRIGGERLEFT)) > 0x1ff;
+    sw[1] = SDL_GameControllerGetButton(g_pad, PAD_B);
+#ifndef OS_A30
+    sw[1] |= axis_word(SDL_GameControllerGetAxis(g_pad, SDL_CONTROLLER_AXIS_TRIGGERLEFT)) > 0x1ff;
+#endif
     sw[2] = SDL_GameControllerGetButton(g_pad, SDL_CONTROLLER_BUTTON_DPAD_LEFT) || x < -16000;
     sw[3] = SDL_GameControllerGetButton(g_pad, SDL_CONTROLLER_BUTTON_DPAD_RIGHT) || x > 16000;
     sw[4] = SDL_GameControllerGetButton(g_pad, PAD_GEAR_UP);
@@ -281,6 +284,9 @@ void controls_read(controls_state *out)
 #endif
         gas   = axis_word(SDL_GameControllerGetAxis(g_pad, SDL_CONTROLLER_AXIS_TRIGGERRIGHT));
         stop  = axis_word(SDL_GameControllerGetAxis(g_pad, SDL_CONTROLLER_AXIS_TRIGGERLEFT));
+#ifdef OS_A30
+        stop = 0;               /* L2 is the FPS key; A/B are brake/accelerate */
+#endif
     }
     /* OS_PADTEST="stick,right trigger,left trigger" (SDL's raw numbers, +-32767):
        a controller that is not there, held so -- I have no hands to hold one */
@@ -370,6 +376,23 @@ int controls_poll(SDL_Event *ev)
     static SDL_Keycode down_key[SDL_CONTROLLER_BUTTON_MAX], pending;
     if (!g_pad) pad_find();
 #ifdef OS_A30
+    if (g_pad) {
+        /* L2 (the left trigger axis) shows/hides the small FPS counter: send
+           the keyboard's F5, which every screen's poll_event handles */
+        static int l2_was;
+        const int raw = SDL_GameControllerGetAxis(g_pad, SDL_CONTROLLER_AXIS_TRIGGERLEFT);
+        const int l2 = raw > 16000 || raw < -16000;
+        if (l2 && !l2_was) {
+            l2_was = 1;
+            memset(ev, 0, sizeof *ev);
+            ev->type = SDL_KEYDOWN;
+            ev->key.state = SDL_PRESSED;
+            ev->key.keysym.sym = SDLK_F5;
+            ev->key.keysym.scancode = SDL_SCANCODE_F5;
+            return 1;
+        }
+        if (!l2) l2_was = 0;
+    }
     {
         static int home_was;
         const int home = a30_home_pressed();

@@ -9156,8 +9156,19 @@ static void fps_toggle(void)
 #ifdef MISTER_HYBRID
     return;                                  /* MISTER: the core's own FPS Counter option (the hybrid library draws it) */
 #endif
+    if (g_fps_on < 0) {
+#ifdef OS_A30
+        g_fps_on = getenv("OS_A30_FPS") ? atoi(getenv("OS_A30_FPS")) != 0 : 0;
+#else
+        g_fps_on = getenv("OS_FPS") != NULL;
+#endif
+    }
     g_fps_on = !g_fps_on;
+#ifdef OS_A30
+    setenv("OS_A30_FPS", g_fps_on ? "1" : "0", 1);   /* kept across the parts */
+#else
     if (g_fps_on) setenv("OS_FPS", "1", 1); else unsetenv("OS_FPS");
+#endif
 }
 
 /* every screen's events: F5 turns the frames a second on and off wherever it is pressed, and
@@ -9242,9 +9253,9 @@ static void fps_draw(void)
 #endif
     if (g_fps_on < 0) {
 #ifdef OS_A30
-        /* the A30 has no F5: the small counter is on unless OS_NOFPS or
-           OS_A30_FPS=0 says otherwise */
-        g_fps_on = getenv("OS_A30_FPS") ? atoi(getenv("OS_A30_FPS")) != 0 : !getenv("OS_NOFPS");
+        /* the A30 starts with the counter off; L2 toggles it (controls.c
+           sends F5).  OS_A30_FPS=1 starts it on. */
+        g_fps_on = getenv("OS_A30_FPS") ? atoi(getenv("OS_A30_FPS")) != 0 : 0;
 #else
         g_fps_on = getenv("OS_FPS") != NULL;
 #endif

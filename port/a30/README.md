@@ -71,11 +71,12 @@ The A30 reports an `Xbox 360 Controller` (11 buttons, 6 axes, one hat):
 | A | accelerate | ENTER / choose |
 | B | brake | ESC / back |
 | d-pad | steer | move |
-| L / R | gear down / up | |
-| Y | next view (C) | |
-| X | radar zoom / mirror (M) | |
+| L1 / R1 | gear down / up | |
+| X (top) | next view (C) | |
+| Y (left) | radar zoom / mirror (M) | |
 | START | pause / ENTER | ENTER |
 | SELECT | ESC / pause screen | ESC |
+| L2 | show/hide the FPS counter | show/hide the FPS counter |
 | HOME | quit to the A30 menu | quit to the A30 menu |
 | SELECT + START, held 2 s | quit (backup) | quit (backup) |
 
@@ -107,8 +108,8 @@ buffer.  `OS_A30_ROTATE=90` turns the picture the other way; the launcher has
 a commented line for it.  `OS_A30_WINDOWED=1` is for a desktop test (a plain
 480×640 window instead of fullscreen).
 
-The small FPS counter is on by default in the game's top-left corner;
-`OS_NOFPS=1` (or `OS_A30_FPS=0`) hides it.  `OS_INPUTLOG=1` writes the
+The small FPS counter is **off by default**; **L2** shows/hides it (it appears
+in the game's top-left corner).  `OS_A30_FPS=1` starts it on.  `OS_INPUTLOG=1` writes the
 controller's mapping, every control's changes and (in a race) the gearbox's
 state and each gear input to `log.txt`.
 
