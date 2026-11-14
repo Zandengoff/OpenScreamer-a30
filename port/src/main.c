@@ -9170,6 +9170,15 @@ static int poll_event(SDL_Event *e)
 #endif
     for (;;) {
         if (!controls_poll(e)) return 0;
+#ifdef OS_A30
+        /* the A30's HOME button also arrives as the keyboard's HOME on some
+           firmware: it ends the program like the menu button does */
+        if (e->type == SDL_KEYDOWN && e->key.keysym.sym == SDLK_HOME) {
+            memset(e, 0, sizeof *e);
+            e->type = SDL_QUIT;
+            return 1;
+        }
+#endif
         if (e->type == SDL_KEYDOWN && e->key.keysym.sym == SDLK_F5) { if (!e->key.repeat) fps_toggle(); continue; }
         if (e->type == SDL_KEYUP && e->key.keysym.sym == SDLK_F5) continue;
         return 1;
@@ -12128,6 +12137,10 @@ static int session(int argc, char **argv)
             in.brake    = ct.brake;
             in.steer    = ct.steer;
             int in_analog = (ct.steer_analog ? 2 : 0) | (ct.brake_analog ? 4 : 0);
+            /* an automatic changes gear by itself: the gear controls do nothing
+               (the gearbox in drive.c ignores them too; this keeps a held R1/L1
+               out of the replay record and out of any other path) */
+            if (g_pc.spec.automatic) { ct.shift = 0; ct.up_held = ct.down_held = 0; }
             if (ct.shift) shift_key = ct.shift;
             if (autopilot) in_analog = 0;
             if (g_cheat & 0x10) in.steer = -in.steer;                /* 0x1631c: mirrored picture, mirrored wheel */

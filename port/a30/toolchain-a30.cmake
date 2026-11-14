@@ -13,7 +13,7 @@ set(CMAKE_SYSTEM_PROCESSOR arm)
 set(CMAKE_C_COMPILER arm-linux-gnueabihf-gcc)
 
 set(CMAKE_C_FLAGS_INIT "-march=armv7-a -mfpu=neon-vfpv4 -mfloat-abi=hard -O2 -ffunction-sections -fdata-sections")
-set(CMAKE_EXE_LINKER_FLAGS_INIT "-static-libgcc -no-pie -Wl,--gc-sections")
+set(CMAKE_EXE_LINKER_FLAGS_INIT "-static-libgcc -no-pie -rdynamic -Wl,--gc-sections")
 
 set(CMAKE_FIND_ROOT_PATH /workspace/miyooa30)
 set(CMAKE_FIND_ROOT_PATH_MODE_PROGRAM NEVER)

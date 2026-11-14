@@ -10,11 +10,15 @@
 #   OpenScreamer/screamer2/   your Screamer 2 folder (DATA, GFX, ANIMS, CONFIG)
 #
 # The picture is 4:3: 320x200, or 640x400 chosen in each game's settings.
-# Hold SELECT + START for two seconds to leave to the A30 menu.
+# HOME quits to the A30 menu (SELECT + START held two seconds also does).
 #
 # If the picture comes out upside down, uncomment the next line (or use 0 for
 # a landscape window when developing on a desktop):
 # export OS_A30_ROTATE=90
+#
+# The steering stick's small deadzone, in raw SDL units (default 900, about
+# 2.7% of the range; 0 = none):
+# export OS_A30_STICK_DEADZONE=900
 
 GAME_DIR="$(CDPATH= cd -- "$(dirname "$0")" && pwd)/OpenScreamer"
 cd "$GAME_DIR" || exit 1

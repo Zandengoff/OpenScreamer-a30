@@ -12,12 +12,15 @@
  * present), or 0 / 180 for a desktop check.  The CPU path supports the two
  * quarter turns.
  */
+#define _GNU_SOURCE 1
 #include <SDL.h>
+#include <execinfo.h>
 #include <signal.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <ucontext.h>
 #include <unistd.h>
 
 #include "port.h"
@@ -55,6 +58,29 @@ static void on_alarm(int sig)
     _exit(0);
 }
 
+/* A crash leaves what happened in log.txt: signal, address, registers and a
+   backtrace (the binary is linked with -rdynamic, so the names are there). */
+static void on_crash(int sig, siginfo_t *info, void *ctx)
+{
+    ucontext_t *uc = (ucontext_t *)ctx;
+    unsigned long pc = 0, lr = 0, sp = 0;
+#if defined(__arm__)
+    if (uc) {
+        pc = (unsigned long)uc->uc_mcontext.arm_pc;
+        lr = (unsigned long)uc->uc_mcontext.arm_lr;
+        sp = (unsigned long)uc->uc_mcontext.arm_sp;
+    }
+#endif
+    dprintf(2, "\n[a30] FATAL signal %d addr=%p pc=%08lx lr=%08lx sp=%08lx\n",
+            sig, info ? info->si_addr : NULL, pc, lr, sp);
+    {
+        void *bt[32];
+        const int n = backtrace(bt, 32);
+        backtrace_symbols_fd(bt, n, 2);
+    }
+    _exit(128 + sig);
+}
+
 void a30_install_signals(void)
 {
     struct sigaction sa;
@@ -68,6 +94,15 @@ void a30_install_signals(void)
     sa.sa_handler = on_alarm;
     sigemptyset(&sa.sa_mask);
     sigaction(SIGALRM, &sa, NULL);
+    memset(&sa, 0, sizeof sa);
+    sa.sa_sigaction = on_crash;
+    sa.sa_flags = SA_SIGINFO;
+    sigemptyset(&sa.sa_mask);
+    sigaction(SIGSEGV, &sa, NULL);
+    sigaction(SIGBUS, &sa, NULL);
+    sigaction(SIGABRT, &sa, NULL);
+    sigaction(SIGILL, &sa, NULL);
+    sigaction(SIGFPE, &sa, NULL);
     signal(SIGPIPE, SIG_IGN);
 }
 

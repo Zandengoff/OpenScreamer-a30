@@ -39,6 +39,21 @@ static int g_gear_was[2];
 static int g_stick_was[2];                 /* the stick as menu arrows: -1 / 0 / +1, across and up-down */
 static SDL_Keycode g_start_key = SDLK_RETURN, g_back_key = SDLK_ESCAPE;   /* START and BACK (controls_start_back) */
 
+#ifdef OS_A30
+/* The A30's HOME button: SDL calls it Guide (or MISC1), and on some firmware
+   it is the controller's last raw button.  Any of them ends the program, as
+   the A30 menu would. */
+static int a30_home_pressed(void)
+{
+    SDL_Joystick *js;
+    if (!g_pad) return 0;
+    if (SDL_GameControllerGetButton(g_pad, SDL_CONTROLLER_BUTTON_GUIDE)) return 1;
+    if (SDL_GameControllerGetButton(g_pad, SDL_CONTROLLER_BUTTON_MISC1)) return 1;
+    js = SDL_GameControllerGetJoystick(g_pad);
+    return js && SDL_JoystickGetButton(js, 10);
+}
+#endif
+
 /* PC keyboard scan code -> SDL's, with the twin of the keys the PC cannot tell apart */
 static void scan_to_sdl(int scan, SDL_Scancode out[2])
 {
@@ -173,6 +188,38 @@ static int axis_word(int raw)
     return (v < 0x66 && v > -0x66) ? 0 : v;
 }
 
+#ifdef OS_A30
+/* The A30's stick has a small deadzone of its own (raw SDL units, 0..16000).
+   The game's 0x24e1c deadzone is 0x66 of its 1023 (about a tenth) -- right
+   for the original's joystick, coarse for a modern one.  The port takes the
+   stick with this small deadzone and rescales the rest, so full lock is still
+   full lock.  OS_A30_STICK_DEADZONE=n overrides it (0 = none). */
+static int stick_deadzone(void)
+{
+    static int dz = -1;
+    if (dz < 0) {
+        const char *s = getenv("OS_A30_STICK_DEADZONE");
+        dz = s ? atoi(s) : 900;                 /* about 2.7% of the raw range */
+        if (dz < 0) dz = 0;
+        if (dz > 16000) dz = 16000;
+    }
+    return dz;
+}
+
+static int axis_stick(int raw)
+{
+    const int dz = stick_deadzone();
+    const int span = 32767 - dz;
+    int v;
+    if (raw > -dz && raw < dz) return 0;
+    if (span < 1) return 0;
+    v = raw > 0 ? (raw - dz) * 0x3ff / span : (raw + dz) * 0x3ff / span;
+    if (v > 0x3ff) v = 0x3ff;
+    if (v < -0x3ff) v = -0x3ff;
+    return v;
+}
+#endif
+
 static int key_down(const Uint8 *keys, int i)
 {
     return (g_key[i][0] != SDL_SCANCODE_UNKNOWN && keys[g_key[i][0]])
@@ -200,7 +247,11 @@ void controls_read(controls_state *out)
         sw[3] |= SDL_GameControllerGetButton(g_pad, SDL_CONTROLLER_BUTTON_DPAD_RIGHT);
         sw[4] |= SDL_GameControllerGetButton(g_pad, SDL_CONTROLLER_BUTTON_RIGHTSHOULDER);
         sw[5] |= SDL_GameControllerGetButton(g_pad, SDL_CONTROLLER_BUTTON_LEFTSHOULDER);
+#ifdef OS_A30
+        stick = axis_stick(SDL_GameControllerGetAxis(g_pad, SDL_CONTROLLER_AXIS_LEFTX));
+#else
         stick = axis_word(SDL_GameControllerGetAxis(g_pad, SDL_CONTROLLER_AXIS_LEFTX));
+#endif
         gas   = axis_word(SDL_GameControllerGetAxis(g_pad, SDL_CONTROLLER_AXIS_TRIGGERRIGHT));
         stop  = axis_word(SDL_GameControllerGetAxis(g_pad, SDL_CONTROLLER_AXIS_TRIGGERLEFT));
     }
@@ -280,6 +331,19 @@ int controls_poll(SDL_Event *ev)
 {
     static SDL_Keycode down_key[SDL_CONTROLLER_BUTTON_MAX], pending;
     if (!g_pad) pad_find();
+#ifdef OS_A30
+    {
+        static int home_was;
+        const int home = a30_home_pressed();
+        if (home && !home_was) {
+            home_was = 1;
+            memset(ev, 0, sizeof *ev);
+            ev->type = SDL_QUIT;
+            return 1;
+        }
+        if (!home) home_was = 0;
+    }
+#endif
 #ifdef OS_A30
     {
         /* SELECT (BACK) + START held two seconds: leave to the A30 menu */

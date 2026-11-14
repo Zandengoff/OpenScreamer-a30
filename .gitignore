@@ -8,6 +8,8 @@
 /port/build-a30/
 /port/a30/out/
 /port/a30/dist/
+/port/a30/*.png
+/port/a30/*.raw
 __pycache__/
 *.pyc
 # what the program writes when it is run from here: settings, saves, pictures
