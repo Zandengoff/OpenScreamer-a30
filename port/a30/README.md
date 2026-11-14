@@ -93,7 +93,9 @@ it).  A crash writes its signal, address and a backtrace to `log.txt`.
 **ENTER YOUR NAME** (Screamer 1, and a championship): LEFT / RIGHT turn the
 alphabet, **A** takes the letter and moves to the next one, **B** goes back to
 the letter before, and the third letter taken goes on to the next screen.  UP
-and DOWN do nothing there.
+and DOWN do nothing there.  A name already kept (anything but the default
+`GRA`) starts with the selection on its **last** letter, so **A alone** goes
+straight on; **B** is the first press that changes anything.
 
 **The A30 has no keyboard, and the port ignores every keyboard key on it.**
 The device's `joystickinput` daemon turns the pad into keyboard keys; those

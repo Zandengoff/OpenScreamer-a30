@@ -9576,6 +9576,15 @@ static int menu_run(int *track, int *car)
             scr_shown = want;
             fade = shotfile[0] ? 1.0f : 0.0f;
             fade_in = want == 0 ? 0.6f : 1.5f;
+            if (want == 4) {
+                /* ENTER YOUR NAME: a name already kept (not the default GRA)
+                   starts with the selection on its LAST letter, so A goes on to
+                   the next screen at once; B is the first press that changes
+                   anything.  A fresh name starts on the first letter. */
+                if (strcmp(g_save.name, "GRA") != 0) name_pos = 2; else name_pos = 0;
+                name_letter = g_save.name[name_pos] - 'A';
+                if (name_letter < 0 || name_letter > 25) name_letter = 0;
+            }
             ms_enter(want, pick[1], pick[0], name_letter);
             page_sig[0] = 0;
         }

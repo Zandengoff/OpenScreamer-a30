@@ -312,6 +312,8 @@ steering stick has a deadzone (`OS_A30_STICK_DEADZONE`, default 4915 raw units, 
 there is no FPS counter on the A30's picture (it drew broken); the profiler (struct in
 /dev/shm, read by `port/a30/perf.py`) is how the speed is measured, and R2/L2 are unmapped.  **ENTER YOUR NAME** (A30, Danik 2026-11-14): LEFT/RIGHT turn the alphabet, A takes the letter
 and moves on, B goes back a letter, the third letter taken leaves the screen; UP/DOWN do nothing.
+A kept name (not the default GRA) starts selected on its last letter, so A alone continues; B is
+the first press that edits.
 **No keyboard on the A30**: the stick daemon injects keyboard keys for the pad
 (a second ENTER per press), so the A30 build drops every keyboard event that the port did not
 make itself and reads the pad only.  Desktop
