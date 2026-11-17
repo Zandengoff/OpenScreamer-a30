@@ -90,12 +90,13 @@ up and L1 is gear down**.  The steering stick uses a deadzone of its own
 (about 15% of the raw range; `OS_A30_STICK_DEADZONE=n` changes it, 0 removes
 it).  A crash writes its signal, address and a backtrace to `log.txt`.
 
-**ENTER YOUR NAME** (Screamer 1, and a championship): LEFT / RIGHT turn the
+**ENTER YOUR NAME** works the same in both games (Screamer 1's name page and
+its championship, and Screamer 2's title page): LEFT / RIGHT turn the
 alphabet, **A** takes the letter and moves to the next one, **B** goes back to
-the letter before, and the third letter taken goes on to the next screen.  UP
-and DOWN do nothing there.  A name already kept (anything but the default
-`GRA`) starts with the selection on its **last** letter, so **A alone** goes
-straight on; **B** is the first press that changes anything.
+the letter before, and the third letter taken goes on.  UP and DOWN do nothing
+there.  A name already kept (anything but the default — `GRA` in Screamer 1,
+`MIL` in Screamer 2) starts with the selection on its **last** letter, so
+**A alone** goes straight on; **B** is the first press that changes anything.
 
 **The A30 has no keyboard, and the port ignores every keyboard key on it.**
 The device's `joystickinput` daemon turns the pad into keyboard keys; those

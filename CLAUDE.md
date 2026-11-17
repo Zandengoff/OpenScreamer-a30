@@ -313,7 +313,9 @@ there is no FPS counter on the A30's picture (it drew broken); the profiler (str
 /dev/shm, read by `port/a30/perf.py`) is how the speed is measured, and R2/L2 are unmapped.  **ENTER YOUR NAME** (A30, Danik 2026-11-14): LEFT/RIGHT turn the alphabet, A takes the letter
 and moves on, B goes back a letter, the third letter taken leaves the screen; UP/DOWN do nothing.
 A kept name (not the default GRA) starts selected on its last letter, so A alone continues; B is
-the first press that edits.
+the first press that edits.  Screamer 2's title-page name entry (`FUN_0003ff37`, keys 0x10 / 0x20 /
+1 / 2) follows the same rule with MIL as the default: A takes a letter and goes on, B goes back,
+up/down do nothing, and a kept name starts on its last letter.
 **No keyboard on the A30**: the stick daemon injects keyboard keys for the pad
 (a second ENTER per press), so the A30 build drops every keyboard event that the port did not
 make itself and reads the pad only.  Desktop

@@ -4931,14 +4931,40 @@ static void FUN_0003ff37(void)
         if ((U32(0x132498) & 0x7fffffff) == 0) {
             if (I32(0x131f1c) != 0) {
                 const uint32_t key = U32(0x131f20);
-                if (key == 1) { if (I32(0x1324c4) != 0 && cursor != 0) cursor--; idle = 30.0f; }
-                else if (key == 2) { if (I32(0x1324c4) != 0 && cursor < 2) cursor++; idle = 30.0f; }
+                /* A30: up / down used to move between the three letters; the d-pad
+                   is not for that any more (A / B do it), so they only keep the
+                   page awake */
+                if (key == 1 || key == 2) idle = 30.0f;
                 else if (key == 0x10) {
-                    if (I32(0x1324c4) == 0) { I32(0x1324c4) = 1; FUN_000aea54(U32(0x124274), 6, 0, 0x2b11, 0, 1); }
-                    else { FUN_000aea54(U32(0x124274), 1, 0, 0, 0, 1); U32(0x132498) = 0x3f800000u; I32(0x132494) = 0x38d8d; }
+                    if (I32(0x1324c4) == 0) {
+                        I32(0x1324c4) = 1;
+                        /* A30: a name already kept (anything but the default MIL)
+                           starts with the wheel on its last letter, so one A press
+                           goes straight on to the main menu; B is the first press
+                           that changes anything */
+                        const int kept = !(U8(0x1289f4u) == 'M' && U8(0x1289f5u) == 'I' && U8(0x1289f6u) == 'L');
+                        cursor = kept ? 2 : 0;
+                        letter = (int)U8(0x1289f4u + (uint32_t)cursor) - 0x41;
+                        was = letter;
+                        FUN_000aea54(U32(0x124274), 6, 0, 0x2b11, 0, 1);
+                    } else if (cursor < 2) {
+                        /* A takes the letter (the wheel already wrote it) and goes on
+                           to the next one; the third goes on to the main menu */
+                        cursor++;
+                        letter = (int)U8(0x1289f4u + (uint32_t)cursor) - 0x41;
+                        was = letter;
+                        blink = 0.0f;
+                        FUN_000aea54(U32(0x124274), 9, 0, 0, 0, 0);
+                    } else { FUN_000aea54(U32(0x124274), 1, 0, 0, 0, 1); U32(0x132498) = 0x3f800000u; I32(0x132494) = 0x38d8d; }
                 } else if (key == 0x20) {
                     if (I32(0x1324c4) == 0) { F32(0x13249c) = 1.0f; U32(0x1324a0) = 0x3f800000u; U32(0x132498) = U32(0x1324a0); U32(0x1324d8) = 0; }
-                    else {
+                    else if (cursor > 0) {
+                        /* B goes back to the letter before, the wheel with it */
+                        cursor--;
+                        letter = (int)U8(0x1289f4u + (uint32_t)cursor) - 0x41; was = letter;
+                        blink = 0.0f;
+                        FUN_000aea54(U32(0x124274), 9, 0, 0, 0, 0);
+                    } else {
                         letter = (int)U8(0x1289f4u + (uint32_t)cursor) - 0x41; was = letter;
                         for (uint32_t u = 0; u < 0x1a; u++) {
                             FUN_0004c01c(0x11da14, 0x11d6f4, (int)(0x131090u + 8 * u));
