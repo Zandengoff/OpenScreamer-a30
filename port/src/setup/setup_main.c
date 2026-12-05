@@ -35,13 +35,16 @@
 #define P 1024
 #define MAX_SRC 8
 
-#define GREEN   (0xff00ff33u)
-#define GREEN_D (0xff008424u)
-#define WHITE   (0xffeef6eeu)
-#define BLACK   (0xff000000u)
-#define RED     (0xffff5c5cu)
-#define MUTED   (0xff9eaea2u)
-#define PANEL   (0xa8000000u)
+/* the menu wears the SCREAMER logo's own colours: its orange, the darker red
+   of its shadow and a warm white, instead of the A30 menu's green */
+#define ACCENT   (0xffef772fu)
+#define ACCENT_D (0xffa83a10u)
+#define ACCENT_L (0xfff3b343u)
+#define WHITE    (0xfffff4eau)
+#define BLACK    (0xff000000u)
+#define RED      (0xffff5c5cu)
+#define MUTED    (0xffc9b6a6u)
+#define PANEL    (0xa8000000u)
 
 typedef struct {
     char path[P];
@@ -435,13 +438,13 @@ static void backdrop(void)
 
 static void chrome(const char *label)
 {
-    ui_rect(&g_ui, 0, 0, UI_W, 4, GREEN);
+    ui_rect(&g_ui, 0, 0, UI_W, 4, ACCENT);
     if (g_have_logo) {
         int w = g_logo.w * 2, h = g_logo.h * 2;
         if (w > UI_W - 32) { w = UI_W - 32; h = g_logo.h * w / g_logo.w; }
         ui_pic(&g_ui, (UI_W - w) / 2, 12, w, h, &g_logo, 1);
     }
-    if (label) ui_text(&g_ui, 16, 16, 1, GREEN, label);
+    if (label) ui_text(&g_ui, 16, 16, 1, ACCENT, label);
 }
 
 static void text_center(int y, int scale, uint32_t color, const char *text)
@@ -457,7 +460,7 @@ static void draw_message(const char *title, const char *line1, const char *line2
     text_center(120, 2, RED, title);
     if (line1) text_center(160, 1, WHITE, line1);
     if (line2) text_center(180, 1, MUTED, line2);
-    if (prompt) text_center(250, 1, GREEN, prompt);
+    if (prompt) text_center(250, 1, ACCENT, prompt);
     ui_present(&g_ui);
 }
 
@@ -489,10 +492,10 @@ static void progress_draw(int force)
     char line[96];
     text_center(110, 2, WHITE, g_phase);
     snprintf(line, sizeof line, "%u%%", percent);
-    text_center(150, 3, GREEN, line);
+    text_center(150, 3, ACCENT_L, line);
     int x = 90, y = 210, w = 460, h = 26;
-    ui_frame(&g_ui, x, y, w, h, GREEN_D);
-    ui_rect(&g_ui, x + 2, y + 2, (w - 4) * (int)percent / 100, h - 4, GREEN);
+    ui_frame(&g_ui, x, y, w, h, ACCENT_D);
+    ui_rect(&g_ui, x + 2, y + 2, (w - 4) * (int)percent / 100, h - 4, ACCENT);
     snprintf(line, sizeof line, "%llu / %llu MB",
              (g_done + 1048575ull) / 1048576ull, (g_total + 1048575ull) / 1048576ull);
     text_center(260, 1, MUTED, line);
@@ -650,7 +653,7 @@ static void draw_menu(int selected)
     if (!g_have_logo) {
         text_center(20, 3, WHITE, "OPENSCREAMER");
     }
-    text_center(92, 1, GREEN, "OPENSCREAMER  -  FIRST RUN SETUP");
+    text_center(92, 1, ACCENT, "OPENSCREAMER  -  FIRST RUN SETUP");
     if (!g_nsrc)
         text_center(112, 1, RED, "NO GAME DISC IMAGE FOUND");
 
@@ -661,9 +664,9 @@ static void draw_menu(int selected)
         int h = row;
         int x = 60, w = UI_W - 120;
         int on = selected == i && it->enabled;
-        uint32_t bg = on ? GREEN : (it->enabled ? 0x90000000u : 0x40000000u);
+        uint32_t bg = on ? ACCENT : (it->enabled ? 0x90000000u : 0x40000000u);
         ui_rect(&g_ui, x, y, w, h, bg);
-        ui_frame(&g_ui, x, y, w, h, on ? GREEN : (it->enabled ? GREEN_D : 0xff304030u));
+        ui_frame(&g_ui, x, y, w, h, on ? ACCENT : (it->enabled ? ACCENT_D : 0xff40342cu));
         uint32_t fg = on ? BLACK : (it->enabled ? WHITE : MUTED);
         if (it->kind == IT_GAME || it->kind == IT_MUSIC) {
             char box[8];
@@ -672,7 +675,7 @@ static void draw_menu(int selected)
             ui_text(&g_ui, x + 76, y + 6, 2, fg, it->label);
             if (it->detail[0])
                 ui_text(&g_ui, x + 76, y + 32, 1,
-                        on ? 0xff103010u : (it->enabled ? MUTED : 0xff6a7a6eu), it->detail);
+                        on ? 0xff2a1200u : (it->enabled ? MUTED : 0xff7a6a60u), it->detail);
         } else {
             ui_text(&g_ui, x + 14, y + (h - 16) / 2, 2, fg, it->label);
         }
@@ -684,7 +687,7 @@ static void draw_menu(int selected)
         text_center(318, 1, MUTED, "SCREAMER.ISO  OR  SCREAM2.BIN + SCREAM2.CUE");
         text_center(336, 1, MUTED, "OR INTO THE FOLDER THAT HOLDS THIS GAME");
     }
-    text_center(452, 1, GREEN, "B SELECT    A BACK    UP/DOWN MOVE");
+    text_center(452, 1, ACCENT, "B SELECT    A BACK    UP/DOWN MOVE");
 }
 
 static int any_checked(void)
