@@ -34,8 +34,9 @@ fi
 rm -rf "$DIST"
 mkdir -p "$DIST/$NAME/screamer" "$DIST/$NAME/screamer2"
 cp -p "$OUT/openscreamer" "$DIST/$NAME/openscreamer"
+cp -p "$OUT/openscreamer-setup" "$DIST/$NAME/openscreamer-setup"
 cp -p "$HERE/launcher/OpenScreamer.sh" "$DIST/OpenScreamer.sh"
-chmod +x "$DIST/OpenScreamer.sh" "$DIST/$NAME/openscreamer"
+chmod +x "$DIST/OpenScreamer.sh" "$DIST/$NAME/openscreamer" "$DIST/$NAME/openscreamer-setup"
 cp -p "$HERE/README.md" "$DIST/$NAME/README.md"
 
 echo "[stage] copying the games (the CUE/BIN and GOG extras are not needed)"

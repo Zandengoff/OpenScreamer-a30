@@ -39,6 +39,7 @@ This makes `port/a30/dist/`:
 OpenScreamer.sh                 the launcher / menu entry
 OpenScreamer/
   openscreamer                  the ARM binary
+  openscreamer-setup            first-run extraction from the discs
   README.md
   screamer/    DATA GFX CONFIG                    the user's Screamer
   screamer2/   DATA GFX ANIMS CONFIG music        the user's Screamer 2
@@ -48,7 +49,9 @@ The GOG extras (`SCREAM2.bin`, `SCREAM2.cue`, DOSBox files, the .EXE files)
 are **not** copied: the port reads `DATA`/`GFX`/`ANIMS` directly.  The music
 comes from `game_data/Screamer 2/music` if it is already there, otherwise
 `tools/s2_music.py` makes it from the BIN/CUE.  Nothing here is uploaded to
-the device.
+the device.  On the device the same data can also be made by the first-run
+tool from the user's own disc images (below), so the package may be shipped
+without any of the games' folders at all.
 
 ## Install
 
@@ -68,6 +71,30 @@ not in the package, and no artwork of the game's is copied out by hand
 `./port/a30/deploy.sh` prints the upload plan and does nothing; it requires
 `--yes` to copy anything to the device.  Do not run it until the destination
 and the build have been confirmed.
+
+## First run: extraction from the discs
+
+`openscreamer-setup` runs from `OpenScreamer.sh` before the game.  It looks
+for a disc image in the install folder, or one level up in `A30PORTS/`:
+
+- Screamer: `*.iso`, or a `*.bin` beside its `*.cue`;
+- Screamer 2: `SCREAM2.bin` + `SCREAM2.cue` (the CD's audio is tracks 2..9).
+
+Either game, or both, may be present.  The menu lists what it found and what
+each choice will copy; `DATA`, `GFX` (and `ANIMS`, `CONFIG` for Screamer 2)
+go to `screamer/` or `screamer2/`, and Screamer 2's CD audio becomes
+`screamer2/music/track_NN.wav` (44.1 kHz stereo, the port reads WAV as well
+as OGG/MP3).  Files already there at the same size are left alone; CONFIG
+files that exist (the player's controls) are never overwritten.
+
+Nothing is shipped with it: the menu's backdrop and the SCREAMER wordmark are
+decoded from the disc's own `GRAF.DAT` (Screamer) or `GRAF1.DAT` (Screamer
+2) as it starts, and every file it writes comes from the user's own image.
+
+The tool exits at once when there is nothing to do, so it costs nothing on
+later launches.  `OS_SETUP_FORCE=1` shows the menu anyway, `OS_SETUP_SKIP=1`
+in the launcher skips it, `OS_SETUP_IMAGE=<path>` reads one chosen image,
+and `OS_SETUP_SHOT=<file.ppm>` writes the menu as a picture (desktop checks).
 
 ## Controls
 
@@ -191,6 +218,8 @@ The launcher sets `HOME` and `OPENSCREAMER_HOME` to the install folder, so
 | `port/src/a30.[ch]` | present (GPU/CPU), rotation, signals, message screen |
 | `port/src/a30_font8x8.h` | public-domain 8×8 font for the message screen |
 | `port/src/a30_glibc.h` | `expf`/`powf` at glibc 2.4 versions (the A30 has 2.23) |
+| `port/src/setup/` | the first-run extractor: ISO9660/BIN+CUE, containers, disc art, screen, copies |
+| `port/src/setup/setup_main.c` | detection, menu, progress, WAV music, the copies |
 | `port/a30/toolchain-a30.cmake` | ARMv7 hard-float, `-no-pie`, `-static-libgcc` |
 | `port/a30/build.sh`, `stage.sh`, `deploy.sh` | cross-build, package, (confirmed) upload |
 | `port/a30/probe.c` | picture/rotation test with no game data |

@@ -29,6 +29,7 @@ A30_AS_USER=1 \
     sh "${A30BUILD:-/home/zan/a30build}/run-cmake-build.sh"
 
 cp "$BUILD/openscreamer" "$OUT/openscreamer"
+cp "$BUILD/openscreamer-setup" "$OUT/openscreamer-setup"
 cp "$BUILD/a30probe" "$OUT/a30probe"
 
 echo "[a30] built $OUT/openscreamer"

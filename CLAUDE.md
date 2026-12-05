@@ -320,3 +320,10 @@ up/down do nothing, and a kept name starts on its last letter.
 (a second ENTER per press), so the A30 build drops every keyboard event that the port did not
 make itself and reads the pad only.  Desktop
 builds are unaffected; `deploy.sh` uploads nothing without `--yes`.
+**First run on the A30** (`openscreamer-setup`, `port/src/setup/`): the launcher runs it before the
+game; it finds a Screamer ISO or Screamer 2's BIN+CUE in the game folder (or one level up), draws
+its menu from the discs' own `GRAF.DAT` / `GRAF1.DAT` art, copies `DATA`/`GFX`/`ANIMS`/`CONFIG` into
+`screamer/` / `screamer2/`, and makes Screamer 2's CD audio into `screamer2/music/track_NN.wav`
+(either game, or both; the CD music is offered with Screamer 2's own extraction); tested against the
+real Screamer 2 BIN/CUE (data and PCM byte-exact) and a Screamer ISO; `OS_SETUP_FORCE`, `OS_SETUP_SKIP`,
+`OS_SETUP_IMAGE`, `OS_SETUP_SHOT`.

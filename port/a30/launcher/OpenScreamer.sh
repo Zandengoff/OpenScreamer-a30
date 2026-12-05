@@ -36,7 +36,14 @@ killall -q -USR2 joystickinput 2>/dev/null
 [ -f log.1.txt ] && mv -f log.1.txt log.2.txt
 [ -f log.txt ] && mv -f log.txt log.1.txt
 
-./openscreamer "$@" > log.txt 2>&1
+# First run (or a newly added disc image): copy the game's data out of the
+# user's own disc images, and make Screamer 2's music.  The tool returns at
+# once when there is nothing to do.
+if [ -x ./openscreamer-setup ] && [ -z "${OS_SETUP_SKIP:-}" ]; then
+    ./openscreamer-setup >> log.txt 2>&1
+fi
+
+./openscreamer "$@" >> log.txt 2>&1
 ret=$?
 
 killall -q -USR1 joystickinput 2>/dev/null

@@ -107,6 +107,14 @@ add_custom_target(os_version
   BYPRODUCTS ${CMAKE_CURRENT_BINARY_DIR}/os_version.h)
 add_dependencies(${OS_VERSION_FOR} os_version)
 
+# The first-run asset extraction tool: reads the user's disc images on the
+# device and copies the game's data folders (and Screamer 2's CD music) where
+# the port expects them.  Built for the A30, and on a desktop for its checks.
+option(OS_SETUP "Build the first-run asset extraction tool" OFF)
+if(OS_A30)
+  set(OS_SETUP ON)
+endif()
+
 if(NOT MISTER_HYBRID)
   target_include_directories(openscreamer PRIVATE ${SDL2_INCLUDE_DIRS} ${CMAKE_CURRENT_BINARY_DIR})
   if(OS_A30)
@@ -116,6 +124,18 @@ if(NOT MISTER_HYBRID)
     target_include_directories(a30probe PRIVATE src ${SDL2_INCLUDE_DIRS})
     target_link_directories(a30probe PRIVATE ${SDL2_LIBRARY_DIRS})
     target_link_libraries(a30probe PRIVATE ${SDL2_LIBRARIES} m)
+  endif()
+  if(OS_SETUP)
+    add_executable(openscreamer-setup
+      src/setup/setup_main.c src/setup/iso.c src/setup/container.c
+      src/setup/art.c src/setup/ui.c)
+    target_compile_definitions(openscreamer-setup PRIVATE _FILE_OFFSET_BITS=64 _GNU_SOURCE)
+    if(OS_A30)
+      target_compile_definitions(openscreamer-setup PRIVATE OS_A30=1)
+    endif()
+    target_include_directories(openscreamer-setup PRIVATE src ${SDL2_INCLUDE_DIRS})
+    target_link_directories(openscreamer-setup PRIVATE ${SDL2_LIBRARY_DIRS})
+    target_link_libraries(openscreamer-setup PRIVATE ${SDL2_LIBRARIES} m)
   endif()
 endif()
 target_link_directories(openscreamer PRIVATE ${SDL2_LIBRARY_DIRS})
