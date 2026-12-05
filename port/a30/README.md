@@ -58,11 +58,12 @@ The first page asks which game to play; it remembers the last answer.  Both
 games' data is checked at start; a missing or damaged file is named on the
 panel (and in `log.txt`).
 
-The picture the Ports list shows for OpenScreamer is that first page.  It is
-not in the package: the first run draws the page from the game's own menu
-picture, keeps it as `../Imgs/OpenScreamer.png` and `.qoi` beside the
-launcher, and spruceOS picks it up from there.  No artwork of the game's is
-copied out by hand (`OS_A30_ICON_FORCE=1` makes it again on the next run).
+The picture the Ports list shows for OpenScreamer is the game's own SCREAMER
+logo: the first run lifts sprite 15 out of `GRAF/MENUL.SPR`, keeps the
+sprite's transparent background, and writes it beside the launcher as
+`../Imgs/OpenScreamer.png` and `.qoi`, where spruceOS looks for it.  It is
+not in the package, and no artwork of the game's is copied out by hand
+(`OS_A30_ICON_FORCE=1` makes it again on the next run).
 
 `./port/a30/deploy.sh` prints the upload plan and does nothing; it requires
 `--yes` to copy anything to the device.  Do not run it until the destination

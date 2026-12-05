@@ -9325,6 +9325,14 @@ static int menu_run(int *track, int *car)
     static uint8_t frozen[FB_MAXW * (FB_MAXH + 40)];
     pcx_load("build/dec/GRAF/MENU1L.PCX", bg_main, pal_main);
     pcx_load("build/dec/GRAF/MENU4L.PCX", bg_cars, pal_cars);     /* 0x1110: the cars' picture */
+#ifdef OS_A30
+    /* The Games -> Ports picture: the game's own SCREAMER logo, sprite 15 of
+       MENUL.SPR -- the one the menu slides in (0x2df38) -- straight out of the
+       sheet, its transparent background kept, written once to ../Imgs beside
+       the launcher.  No screenshot and no artwork of our own. */
+    if (g_nspr > 15 && g_spr[15].w > 0 && g_spr[15].h > 0)
+        a30_menu_logo(g_spr_px + g_spr[15].at, g_spr[15].w, g_spr[15].h, pal_main);
+#endif
     ms_load(specs, nspec);
     int scr_shown = -1, leaving_set = 0;
     float fade = 0.0f, fade_in = 0.6f;
@@ -9750,15 +9758,6 @@ static int menu_run(int *track, int *car)
             }
             loaded_screen = -1;
             if (shotfile[0]) { write_ppm(shotfile); result = 0; break; }
-#ifdef OS_A30
-            /* the spruceOS menu picture: this page, made from the game's own
-               menu art, written once beside the launcher.  Only once the page
-               has settled -- the first frames are still fading in and the two
-               logos are sliding in from the left edge. */
-            if ((page == PAGE_GAME || page == 0) && fade >= 1.0f && g_nspr > 15 &&
-                g_ms_logo[0] >= (float)((320 - g_spr[15].w / g_s) / 2) - 1.0f)
-                a30_menu_icon(fb, FB_W, FB_H, g_pal);      /* (page 0: one game only) */
-#endif
             MENU_SHOW();
             SDL_RenderClear(ren);
             SDL_RenderCopy(ren, tex, NULL, NULL);

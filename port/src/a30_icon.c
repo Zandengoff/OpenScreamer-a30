@@ -3,10 +3,10 @@
  *
  * The A30's Games -> Ports list shows a picture from ../Imgs/<entry>.png (or
  * .qoi).  OpenScreamer has no artwork of its own to ship: the picture is the
- * first page of the game's own menu (the page that chooses Screamer or
- * Screamer 2), copied out of the framebuffer once and written beside the
- * launcher.  Every pixel of it came out of the installed game's containers at
- * run time; nothing here is compiled in.
+ * game's own SCREAMER logo, sprite 15 of GRAF/MENUL.SPR (the wordmark the
+ * menu slides in), taken out of the sprite sheet exactly as it is, with its
+ * transparent background.  Every pixel came out of the installed game's
+ * containers at run time; nothing here is compiled in.
  *
  * The PNG writer (stored deflate blocks, adler32, crc32) and the QOI encoder
  * follow the JGR Portable A30 setup's menu-icon writer (MIT).
@@ -208,11 +208,11 @@ static int write_qoi(const char *path, int w, int h, const uint32_t *px)
     return bad;
 }
 
-void a30_menu_icon(const uint8_t *fb, int w, int h, const uint32_t *pal)
+void a30_menu_logo(const uint8_t *px, int w, int h, const uint32_t *pal)
 {
     static int checked;
     char path[128];
-    if (checked || !fb || w <= 0 || h <= 0 || !pal) return;
+    if (checked || !px || w <= 0 || h <= 0 || !pal) return;
     checked = 1;
     if (getenv("OS_A30_ICON_FORCE") == NULL) {
         snprintf(path, sizeof path, ICON_DIR "/" ICON_NAME ".png");
@@ -220,20 +220,20 @@ void a30_menu_icon(const uint8_t *fb, int w, int h, const uint32_t *pal)
     }
     if (mkdir(ICON_DIR, 0777) && errno != EEXIST) return;
     {
-        /* 4:3, as the A30 shows the 320 x 200 picture (the present stretches
-           it to 640 x 480): the portrait list's box is 4:3 too.  A hi-res
-           picture is halved, so the icon is 320 x 240 either way and the file
-           stays a few hundred kilobytes. */
-        const int ow = w > 320 ? 320 : w;
-        const int oh = ow * 3 / 4;
-        const size_t n = (size_t)ow * (size_t)oh;
-        uint32_t *rgba = malloc(n * sizeof *rgba);
+        /* twice the sprite's size (243 x 36 -> 486 x 72): the list draws the
+           picture about 400 pixels wide, so it comes down, not up.  Pixel 0
+           is the sprite's transparent colour, as hud_sprite_px has it. */
+        const int sc = 2;
+        const int ow = w * sc, oh = h * sc;
+        uint32_t *rgba = calloc((size_t)ow * (size_t)oh, sizeof *rgba);
         if (!rgba) return;
         for (int y = 0; y < oh; y++) {
-            const uint8_t *row = fb + (size_t)(y * h / oh) * (size_t)w;
+            const uint8_t *row = px + (size_t)(y / sc) * (size_t)w;
             uint32_t *out = rgba + (size_t)y * (size_t)ow;
             for (int x = 0; x < ow; x++) {
-                const uint32_t c = pal[row[x * w / ow]];   /* 0xFFRRGGBB */
+                const uint8_t v = row[x / sc];
+                if (!v) continue;                      /* transparent */
+                const uint32_t c = pal[v];             /* 0xFFRRGGBB */
                 const uint32_t r = (c >> 16) & 255u, g = (c >> 8) & 255u, b = c & 255u;
                 out[x] = r | (g << 8) | (b << 16) | 0xff000000u;   /* RGBA bytes, low first */
             }
@@ -243,7 +243,7 @@ void a30_menu_icon(const uint8_t *fb, int w, int h, const uint32_t *pal)
         snprintf(path, sizeof path, ICON_DIR "/" ICON_NAME ".qoi");
         const int qoi = write_qoi(path, ow, oh, rgba);
         free(rgba);
-        fprintf(stderr, "[a30] menu icon: %s%s (%dx%d)\n",
+        fprintf(stderr, "[a30] menu logo: %s%s (%dx%d)\n",
                 png ? "png failed" : "png ok", qoi ? ", qoi failed" : ", qoi ok", ow, oh);
     }
 }
