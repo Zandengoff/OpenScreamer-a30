@@ -1,21 +1,15 @@
-# Miyoo A30 cross-toolchain (ARMv7-A hard-float, Cortex-A7).
+# Miyoo A30 cross-toolchain for OpenScreamer.
 #
-# Usage (inside the paperboat-a30:build image):
+# The common settings live in the canonical /a30build/toolchain-a30.cmake
+# shipped by a30-toolchain:latest.  This wrapper adds only the two link flags
+# this port needs for its one-process state restore: no PIE, and dynamic
+# symbols so the saved/restored .data/.bss can still be resolved.
+#
+# Usage (inside a30-toolchain:latest):
 #   cmake -S port -B port/build-a30 \
-#     -DCMAKE_TOOLCHAIN_FILE=port/a30/toolchain-a30.cmake -DOS_A30=ON
-#
-# The image provides arm-linux-gnueabihf-gcc (8.3) and the A30 root filesystem
-# at /workspace/miyooa30.  -mfpu must be spelled out: the -march shorthand
-# does not change GCC 8.3's default FPU.
-set(CMAKE_SYSTEM_NAME Linux)
-set(CMAKE_SYSTEM_PROCESSOR arm)
+#     -DCMAKE_TOOLCHAIN_FILE=/src/port/a30/toolchain-a30.cmake -DOS_A30=ON
 
-set(CMAKE_C_COMPILER arm-linux-gnueabihf-gcc)
+include(/a30build/toolchain-a30.cmake)
 
-set(CMAKE_C_FLAGS_INIT "-march=armv7-a -mfpu=neon-vfpv4 -mfloat-abi=hard -O2 -ffunction-sections -fdata-sections")
-set(CMAKE_EXE_LINKER_FLAGS_INIT "-static-libgcc -no-pie -rdynamic -Wl,--gc-sections")
-
-set(CMAKE_FIND_ROOT_PATH /workspace/miyooa30)
-set(CMAKE_FIND_ROOT_PATH_MODE_PROGRAM NEVER)
-set(CMAKE_FIND_ROOT_PATH_MODE_LIBRARY BOTH)
-set(CMAKE_FIND_ROOT_PATH_MODE_INCLUDE BOTH)
+set(_a30_link_flags "${CMAKE_EXE_LINKER_FLAGS_INIT} -no-pie -rdynamic")
+set(CMAKE_EXE_LINKER_FLAGS_INIT "${_a30_link_flags}" CACHE STRING "" FORCE)

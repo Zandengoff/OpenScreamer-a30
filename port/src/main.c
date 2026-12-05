@@ -9750,6 +9750,15 @@ static int menu_run(int *track, int *car)
             }
             loaded_screen = -1;
             if (shotfile[0]) { write_ppm(shotfile); result = 0; break; }
+#ifdef OS_A30
+            /* the spruceOS menu picture: this page, made from the game's own
+               menu art, written once beside the launcher.  Only once the page
+               has settled -- the first frames are still fading in and the two
+               logos are sliding in from the left edge. */
+            if ((page == PAGE_GAME || page == 0) && fade >= 1.0f && g_nspr > 15 &&
+                g_ms_logo[0] >= (float)((320 - g_spr[15].w / g_s) / 2) - 1.0f)
+                a30_menu_icon(fb, FB_W, FB_H, g_pal);      /* (page 0: one game only) */
+#endif
             MENU_SHOW();
             SDL_RenderClear(ren);
             SDL_RenderCopy(ren, tex, NULL, NULL);

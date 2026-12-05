@@ -34,6 +34,12 @@ void a30_present(SDL_Renderer *ren);
 /* the profiler's game number (1 or 2), for the shared counters */
 void a30_perf_game(int game);
 
+/* The first page of the menu (the game chooser) as the spruceOS menu icon:
+   palette numbers `fb` (w x h) shown through `pal`, written once to
+   ../Imgs/OpenScreamer.png and .qoi.  Made from the game's own picture; no
+   artwork is compiled in. */
+void a30_menu_icon(const uint8_t *fb, int w, int h, const uint32_t *pal);
+
 /* a message on the panel (missing files, no game); waits for a key or a few
    seconds, then returns.  Usable before the game's own SDL window exists. */
 void a30_fatal(const char *text);

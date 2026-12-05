@@ -20,7 +20,7 @@ if(OS_A30 AND MISTER_HYBRID)
 endif()
 
 if(OS_A30)
-  # The cross-build image (paperboat-a30:build) carries the A30 root
+  # The cross-build image (a30-toolchain:latest) carries the A30 root
   # filesystem and SDL2 2.26.1.  Paths can be overridden for another
   # toolchain/sysroot.
   set(A30_SDL2_INCLUDE "/workspace/SDL2-2.26.1/include" CACHE PATH "SDL2 2.26.1 headers")
@@ -59,7 +59,7 @@ set(OS_SOURCES
 )
 
 if(OS_A30)
-  list(APPEND OS_SOURCES src/a30.c)
+  list(APPEND OS_SOURCES src/a30.c src/a30_icon.c)
 endif()
 
 # MISTER (branch mister): the hybrid core.  SDL is the framework's, linked
