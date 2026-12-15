@@ -1,109 +1,155 @@
-# OpenScreamer
+# OpenScreamer — Miyoo A30
 
-A reimplementation of *Screamer* (Graffiti / Virgin Interactive, 1995, MS-DOS) and *Screamer 2*
-(Milestone / Virgin Interactive, 1996, MS-DOS) for Linux and Windows, written by reading the
-original programs.
+A Miyoo A30 port of [OpenScreamer](https://github.com/ItsDanik/openscreamer), the
+native SDL2 reimplementation of *Screamer* (Graffiti, 1995) and *Screamer 2*
+(Milestone, 1996).
 
-- **Screamer**: the whole game — the six tracks and their reversed versions, the championship,
-  time attack, cone carnage and slalom, replays, records, the menus and the intro, with the
-  original's sound and its FM music.
-- **Screamer 2**: the game's own 3D menu with its rooms, arcade, the championship's four
-  leagues, time attack with its ghost car, the seven tracks with their weather, the car set-ups,
-  damage, replays and best times, the attract race, its sound and the CD's music — in 320 x 200
-  or 640 x 400, as its two original programs. Not in it: two players and the network game, and
-  the 65,000-colour versions.
+This repository is the A30 fork. The upstream project and its desktop releases
+live here: **https://github.com/ItsDanik/openscreamer**
 
-**Beta.** Version numbers look like `0.4.12b`; `openscreamer --version` prints it.
+> [!IMPORTANT]
+> **AI Disclosure — this project is built with AI coding agents.**
+>
+> OpenScreamer is a reverse-engineering and reimplementation project developed
+> with AI coding agents under human direction, review, and hardware testing.
+> The port-specific A30 code, build and packaging files, and this documentation
+> were produced largely with AI assistance.
+>
+> AI-generated code can be incorrect, incomplete, or incompatible with your
+> device or setup. Treat this port as experimental. The human maintainer is
+> responsible for what is published here, but no warranty of any kind is
+> provided. Review the code before relying on it in a way that matters to you.
+>
+> This project is **not** affiliated with, endorsed by, or supported by
+> Graffiti, Milestone, Virgin Interactive, or the upstream maintainers.
 
-## You need the original games
+## What this is
 
-OpenScreamer contains no part of either game. Both are still sold (GOG, Steam): buy them and copy
-each game's folder — the one that holds `DATA` and `GFX` — next to the program, *Screamer*'s as
-`screamer` and *Screamer 2*'s as `screamer2` (or name one with `-data DIR`). The games' own files
-are read as they are; nothing has to be unpacked. At every start the files are checked and
-anything missing is listed by name.
+- A port of OpenScreamer to the **Miyoo A30** (Allwinner A33 ARMv7, Mali-400,
+  480×640 portrait panel, glibc 2.23 / Linux 3.4, spruceOS).
+- Both **Screamer** and **Screamer 2** in one entry, chosen on the first page.
+- The games' 8-bit palette renderer with a GPU-scaled, rotated A30 present
+  (with a CPU fallback).
+- **No game data or copyrighted files are included.** You must supply your own
+  copies of the games.
+- Not affiliated with the games' publishers or rightsholders.
 
-With both folders there, a first page asks which game to play (the last one chosen is lit);
-`-game 1` or `-game 2` starts one straight away.
+## A30 port features
 
-**Screamer 2's music** was the CD's audio tracks. Put them in a folder `music` inside
-`screamer2`, one file a track, named by the track's number on the disc: `track_02.ogg`,
-`track_03.ogg` ... (`.ogg`, `.mp3` or `.wav`). Without them the game plays without music.
+- Both games' original menus, tracks, cars, championships, special modes,
+  replays, records, sound and music, as implemented by OpenScreamer.
+- First-run asset extraction from your own discs: Screamer ISO, or Screamer 2
+  BIN + CUE with CD audio converted to WAV for playback.
+- 4:3 picture on the 480×640 panel, at either 320×200 or 640×400.
+- Controller-only operation, with the port's A30 button mapping, stick deadzone
+  and HOME-button handling.
+- Screamer 1's far-plane scenery fade (dissolve instead of pop-in), switchable
+  as **FADE ON/OFF** in OPTIONS.
+- On-device profiler readable from `/dev/shm` (see
+  [`port/a30/README.md`](port/a30/README.md)).
 
-## Download
+## Install
 
-Built programs are on the [releases page](https://github.com/ItsDanik/openscreamer/releases):
+### Game data
 
-- **Linux** (x86-64): `openscreamer-<version>-linux-x86_64.tar.gz`. It needs SDL2 installed
-  (`libsdl2-2.0-0`, `SDL2` or `sdl2`, by distribution) and runs on any distribution of 2018 or
-  later. Unpack it, put the games' folders next to the program as `screamer` and `screamer2`, start
-  `./openscreamer`.
-- **Windows** (10 or 11, 64-bit): `openscreamer-<version>-windows-x86_64.zip`. Unpack it, put the
-  games' folders next to `openscreamer.exe` as `screamer` and `screamer2`, and double-click the
-  program. Settings and saves go to `%APPDATA%\openscreamer`.
+Game data is **not** included in the release zip. You need your own copies of
+the original discs or game folders:
 
-## Building
+| Game | Accepted input |
+| --- | --- |
+| Screamer | Game folder with `DATA`, `GFX`, `CONFIG`; or a disc ISO image |
+| Screamer 2 | Game folder with `DATA`, `GFX`, `ANIMS`, `CONFIG`; or a BIN + CUE image pair |
 
-SDL2, CMake and a C compiler:
+The launcher runs `openscreamer-setup` on first start. It looks for a disc
+image inside `OpenScreamer/` or one level up in `A30PORTS/`, copies the games'
+data into `OpenScreamer/screamer/` and `OpenScreamer/screamer2/`, and makes
+Screamer 2's CD audio. Existing files of the same size and your `CONFIG` files
+are left alone. The extractor also exits immediately when everything is
+already installed.
 
-```sh
-cmake -S port -B port/build && cmake --build port/build
-port/build/openscreamer
+1. Download `OpenScreamer-A30.zip` from this repository's
+   [Releases](https://github.com/Zandengoff/OpenScreamer-a30/releases).
+2. Extract it into `/mnt/SDCARD/Roms/A30PORTS/`.
+3. Put your game disc image(s) in `A30PORTS/OpenScreamer/` or one level up in
+   `A30PORTS/`, or supply prepared game folders as above.
+4. Launch **OpenScreamer** from **Games → Ports**.
+
+Expected layout:
+
+```
+A30PORTS/
+  OpenScreamer.sh
+  OpenScreamer/
+    openscreamer
+    openscreamer-setup
+    BUILD.txt
+    screamer/       DATA GFX CONFIG          (from your Screamer copy)
+    screamer2/      DATA GFX ANIMS CONFIG    (from your Screamer 2 copy)
+    music/          track_02..track_09.wav   (made by the extractor)
 ```
 
-`openscreamer --help` lists the options, the keys and the game controller's buttons.
-Settings and saves go to `~/.config/openscreamer` (or `-home DIR`).
+Saves, settings, replays and logs stay in `OpenScreamer/`.
 
-The picture's size is chosen in each game's settings: RESOLUTION in *Screamer*'s OPTIONS and in
-*Screamer 2*'s GAME SETTINGS (320 x 200 or 640 x 400, both shown 4:3); `-res low|high` sets it for
-one run.
+## Controls
 
-## What is in here
+| A30 | Race | Menus |
+| --- | --- | --- |
+| bottom face button (labelled B) | accelerate | ENTER / choose |
+| right face button (labelled A) | brake | ESC / back |
+| d-pad | steer | move |
+| L1 / R1 | gear down / up | |
+| left face button (labelled Y) | next view (C) | |
+| top face button (labelled X) | radar zoom / mirror (M) | |
+| START | pause / ENTER | ENTER |
+| SELECT | ESC / pause screen | ESC |
+| HOME | quit to the A30 menu | quit to the A30 menu |
+| SELECT + START, held 2 s | quit (backup) | quit (backup) |
 
-| | |
-|---|---|
-| `port/` | the program (C, SDL2) |
-| `tools/` | what was used to read the original: unpackers for its files, Ghidra scripts, viewers |
-| `CLAUDE.md` | the summary of the whole project: the working rules, the file formats, where to look |
-| `docs/NOTES.md`, `docs/NOTES2.md` | the full record for each game: every file format, where each rule of the game is in the original program, how it was checked, what is exact and what is the port's own |
-| `VERSION`, `tools/version.sh` | the version: the number in `VERSION`, its last part raised by one with every commit since |
+R2 and L2 are unmapped. The A30's shoulder wiring is swapped from SDL's names,
+so the port presents **R1 as gear up and L1 as gear down**. The steering stick
+has a deadzone of about 15% (`OS_A30_STICK_DEADZONE` overrides it).
 
-The same source runs on the MiSTer FPGA as a hybrid core:
-[openscreamer_MiSTer](https://github.com/ItsDanik/openscreamer_MiSTer) (the code for it is in
-`port/src/mister.c` and behind `MISTER_HYBRID`; an ordinary build has none of it).
-`tools/release_linux.sh` and `tools/release_windows.sh` (MinGW-w64, on Linux) make the releases.
+**ENTER YOUR NAME** (both games): LEFT / RIGHT turn the alphabet, **A** takes
+the letter and advances, **B** goes back, and the third letter taken finishes.
+A previously kept name starts on its last letter.
 
-### Miyoo A30
+**The A30 has no keyboard**: the port ignores keyboard events there and reads
+the pad only. Screamer 2's CD player is its pause screen.
 
-The same source also runs on the Miyoo A30 (ARMv7, 480 × 640 portrait panel, SDL2 `mali`).
-Both games are in one entry: the first page chooses, and both are shown 4:3 at 320 × 200 or
-640 × 400.  The A30 code is behind `OS_A30` (`port/src/a30.c`), so desktop and MiSTer builds
-are unchanged.  Build and package with the A30 cross-build image:
+## Build from source
+
+The A30 build runs in the shared `a30-toolchain:latest` Docker image, a GCC
+13.3 ARM hard-float toolchain with the A30 root filesystem and SDL2 2.26.1.
 
 ```sh
-./port/a30/build.sh        # -> port/a30/out/openscreamer
-./port/a30/stage.sh        # -> port/a30/dist/ (binary, launcher, game data, music)
+./port/a30/build.sh        # -> port/a30/out/openscreamer and openscreamer-setup
+./port/a30/package.py      # -> OpenScreamer-A30.zip (launcher + binaries + BUILD.txt)
 ```
 
-`port/a30/deploy.sh` only prints its upload plan unless given `--yes`.  Screamer 2's CD music
-is extracted from the game's own `SCREAM2.bin`/`.cue` and re-encoded by
-`tools/s2_music.py` (see `port/a30/README.md`); the generated audio is never in the
-repository.
+Detailed build, packaging, controls, display and profiler notes:
+[`port/a30/README.md`](port/a30/README.md)
 
+## Known limitations
+
+- OpenScreamer is still beta; expect rough edges and verify behaviour on your
+  own device.
+- Two-player and network modes, and the 65,000-colour versions, are not
+  implemented.
+- Game data, disc images and CD audio are never shipped here.
+- On the A30 there is no keyboard input; the controller is the only input.
+- The on-screen FPS counter was removed on A30; use the profiler instead.
 
 ## Credits
 
-- *Screamer* is by Graffiti (later Milestone), *Screamer 2* by Milestone, both published by
-  Virgin Interactive Entertainment. This project is not affiliated with them.
-- Written by Danik with Claude (Anthropic); the first day's groundwork with DeepSeek.
-- The music's FM chip is [Nuked OPL3](https://github.com/nukeykt/Nuked-OPL3) by Nuke.YKT
-  (`port/src/nuked/`, LGPL 2.1 or later).
-- *Screamer 2*'s music files are read with [stb_vorbis](https://github.com/nothings/stb) by Sean
-  Barrett and [dr_mp3 / dr_wav](https://github.com/mackron/dr_libs) by David Reid
-  (`port/src/third_party/`, public domain or MIT-0).
+- [ItsDanik/openscreamer](https://github.com/ItsDanik/openscreamer) — the
+  upstream reimplementation this port is built from.
+- *Screamer* by Graffiti (later Milestone), *Screamer 2* by Milestone, published
+  by Virgin Interactive Entertainment.
+- [Nuked OPL3](https://github.com/nukeykt/Nuked-OPL3) by Nuke.YKT for FM sound.
+- `stb_vorbis` by Sean Barrett, `dr_mp3` / `dr_wav` by David Reid for audio
+  decoding.
 
 ## License
 
-GPL-3.0, see `LICENSE`. That covers this source only, not the games or their data.
-`port/src/nuked/` keeps its own licence (LGPL 2.1 or later), and `port/src/third_party/` its
-own (public domain or MIT-0), stated in their files.
+GPL-3.0; see [`LICENSE`](LICENSE). This covers only the port's source, not the
+games or their data. Third-party components keep their own licenses.

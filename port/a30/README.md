@@ -29,6 +29,14 @@ built for the host with SDL2 or on the device with the A30 toolchain.
 
 ## Package
 
+For a release zip (launcher, two binaries and `BUILD.txt`, with no game data):
+
+```sh
+./port/a30/package.py       # -> OpenScreamer-A30.zip
+```
+
+For the test-device package including game data, stage it with:
+
 ```sh
 ./port/a30/stage.sh
 ```

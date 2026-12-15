@@ -8,6 +8,7 @@
 /port/build-a30/
 /port/a30/out/
 /port/a30/dist/
+/OpenScreamer-A30.zip
 /port/a30/*.png
 /port/a30/*.raw
 __pycache__/
