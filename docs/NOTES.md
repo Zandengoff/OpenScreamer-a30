@@ -2188,7 +2188,15 @@ wrong, and only text.
 engine's sort), the SDL mixer / pan law, the chip's loudness against the effects, the fixed 50 Hz step and the
 30 frames/s taken for per-frame quantities, the save formats, the CD's stand-in songs.
 **By decision:** heading snap, the wall put-back, ULTRA, the hi-res layout, BACKSPACE,
-developer mode, the one-second hold of the loading screen, the game controller's layout.
+developer mode, the one-second hold of the loading screen, the game controller's layout,
+and the far-plane distance dissolve on Screamer 1 (2026-12-14, `pop_fade_setup`): over the
+last quarter of the draw depth (`g_far_z`, or `g_drawdist` for ULTRA) the track's pieces,
+props and moving scenery are thinned out with an 8x8 ordered-dither pattern (the 64
+inverse-depth thresholds in `g_pop_th`) instead of popping in at a hard clip; a skipped
+pixel leaves the backdrop or farther piece behind it. Cars, smoke and shadows stay solid.
+It is the OPTIONS page's `FADE ON/OFF` line (texts 68 / 69; `g_opt_pop`, saved as
+`popfade=` in `openscreamer.cfg`). `OS_NOPOPFADE=1` gives the hard cut for one run, for
+tests. Checked by `--shot` against the old build on track 1.
 
 - **Smoke is not cut off by the road** (Danik, from the original; `port_smoke_uncut.png`,
   with / without).  A puff is a rectangle 568 high whose MIDDLE is at the car's own height

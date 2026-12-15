@@ -296,6 +296,46 @@ static float g_fog      = 0.0f;   /* OS_FOG=<units>: fade to haze, off by defaul
 static int   g_cull     = 1;      /* back-face culling, as the engine does */
 static int   g_layer    = 3;      /* 0 / 1 = only that record run, 3 = both, 2 = none */
 
+/*
+ * SCREAMER 1: no hard pop at the far plane.  The game's far plane (g_far_z;
+ * ULTRA's drawdistance) stays as it is, but in the last quarter of the range
+ * scenery pieces are thinned out with an 8x8 ordered-dither pattern, from
+ * solid to nothing.  A skipped pixel simply stays what was behind it (the
+ * backdrop, or a farther piece), so the piece dissolves into the horizon
+ * instead of appearing whole in one frame.  Cars, smoke and shadows keep
+ * their solid pixels (they are small and matter to the race); pieces, props
+ * and moving scenery fade.  Screamer 2 has its own distance tables.
+ * OS_NOPOPFADE=1 turns this off.
+ */
+static int   g_pop_on;
+static float g_pop_start, g_pop_end;
+static float g_pop_th[64];
+static int   g_cfg_pop;                 /* OPTIONS: the far-plane fade is on */
+static const uint8_t g_bayer8[64] = {
+     0, 32,  8, 40,  2, 34, 10, 42,
+    48, 16, 56, 24, 50, 18, 58, 26,
+    12, 44,  4, 36, 14, 46,  6, 38,
+    60, 28, 52, 20, 62, 30, 54, 22,
+     3, 35, 11, 43,  1, 33,  9, 41,
+    51, 19, 59, 27, 49, 17, 57, 25,
+    15, 47,  7, 39, 13, 45,  5, 37,
+    63, 31, 55, 23, 61, 29, 53, 21,
+};
+
+static void pop_fade_setup(void)
+{
+    g_pop_on = 0;
+    if (os_game() != 1 || !g_cfg_pop || getenv("OS_NOPOPFADE")) return;
+    const float end = g_far_z > 0.0f ? g_far_z : g_drawdist;
+    if (end <= NEAR_Z) return;
+    g_pop_end = end;
+    g_pop_start = end * 0.75f;
+    const float band = g_pop_end - g_pop_start;
+    for (int i = 0; i < 64; i++)
+        g_pop_th[i] = 1.0f / (g_pop_start + ((float)g_bayer8[i] + 0.5f) * (band / 64.0f));
+    g_pop_on = 1;
+}
+
 /* ------------------------------------------------------------------ sky */
 
 /* The backdrop is MAPn.BCK in the track's own container: a PCX picture, 512 x
@@ -530,7 +570,7 @@ static void os_go(int argc, const char *a1, const char *a2)
     longjmp(*g_next_part, 1);
 }
 
-static struct { int res, diff, laps, speech, music, starting, vol_cd, vol_fx, vol_mu, detail, game; } g_cfg = { 0, 1, 0, 1, 1, 0, 0x6000, 0x6000, 0x6000, 2, 1 };
+static struct { int res, diff, laps, speech, music, starting, vol_cd, vol_fx, vol_mu, detail, game, popfade; } g_cfg = { 0, 1, 0, 1, 1, 0, 0x6000, 0x6000, 0x6000, 2, 1, 1 };
 /* key_accelerate= ... lines: a key's name in the place of the one in the game's CONTROLS.CFG (controls.c) */
 static char g_cfg_key[6][40];
 static const char *const g_cfg_key_word[6] = { "key_accelerate", "key_brake", "key_left", "key_right", "key_gear_up", "key_gear_down" };
@@ -552,6 +592,7 @@ static void cfg_load(void)
         if (sscanf(line, "music=%d", &n) == 1) g_cfg.music = n != 0;
         if (sscanf(line, "starting_high=%d", &n) == 1) g_cfg.starting = n != 0;
         if (sscanf(line, "game=%d", &n) == 1) g_cfg.game = n == 2 ? 2 : 1;
+        if (sscanf(line, "popfade=%d", &n) == 1) g_cfg.popfade = n != 0;
         if (sscanf(line, "detail=%63s", val) == 1)
             for (int k = 0; k < 4; k++) if (!strcmp(val, g_detail_word[k])) g_cfg.detail = k;
         if (sscanf(line, "volume_cd=%d", &n) == 1) g_cfg.vol_cd = n < 0 ? 0 : n > 0x7fff ? 0x7fff : n;
@@ -571,8 +612,8 @@ static void cfg_save(void)
 {
     FILE *f = fopen("openscreamer.cfg", "w");
     if (!f) return;
-    fprintf(f, "detail=%s\nresolution=%s\ndifficulty=%d\nlaps=%d\nspeech=%d\nmusic=%d\n", g_detail_word[g_cfg.detail & 3],
-            g_cfg.res ? "high" : "low", g_cfg.diff, g_cfg.laps, g_cfg.speech, g_cfg.music);
+    fprintf(f, "detail=%s\nresolution=%s\npopfade=%d\ndifficulty=%d\nlaps=%d\nspeech=%d\nmusic=%d\n", g_detail_word[g_cfg.detail & 3],
+            g_cfg.res ? "high" : "low", g_cfg.popfade, g_cfg.diff, g_cfg.laps, g_cfg.speech, g_cfg.music);
     fprintf(f, "volume_cd=%d\nvolume_fx=%d\nvolume_mu=%d\n", g_cfg.vol_cd, g_cfg.vol_fx, g_cfg.vol_mu);
     for (int k = 0; k < 6; k++) if (g_cfg_key[k][0]) fprintf(f, "%s=%s\n", g_cfg_key_word[k], g_cfg_key[k]);
     if (g_cfg.starting) fprintf(f, "starting_high=1\n");
@@ -1028,6 +1069,7 @@ static float    g_obj_eye_h;       /* ...and the camera's height over that road 
 static float    g_eye_h = 400.0f;  /* this picture: the camera's height over the road under it */
 static int      g_wheel_bias = 1;     /* OS_NOWHEELBIAS=1 turns it off */
 static int      g_flat_colour = -1;   /* >= 0: the face being drawn is one flat palette colour */
+static int      g_obj_pop;            /* this object fades at the far plane (pop_fade_setup) */
 static int      g_env_phase;    /* 0..65535: which reflection picture (routine 160) */
 /* SCREAMER 2: THE REFLECTIONS' MAP.  A library loaded with flag 4 (0x4feb4: the race's "env" of
    gfx\envp<track><look>1.dat, the menu's of envm<..>.dat) is the engine's 0xae4e8, and while
@@ -1295,6 +1337,7 @@ typedef struct {
     float au, av, bu, bv, cu, cv;       /* texture coordinates at each */
     const material *m;
     int   id, flat, sprite, tex_phase, env_phase;
+    int   pop;                          /* fade at the far plane (Screamer 1, g_pop_th) */
     const uint8_t *fade;
     float zbias;
     float ground_vy, eye_h;             /* sprite: g_obj_ground_vy, g_obj_eye_h */
@@ -1307,6 +1350,13 @@ static void raster_tri(const vtx *a, const vtx *b, const vtx *c,
                        const material *m, int id)
 {
     tri_job j;
+    j.pop = 0;
+    if (g_pop_on && g_obj_pop) {
+        const float zmin = a->z < b->z ? (a->z < c->z ? a->z : c->z) : (b->z < c->z ? b->z : c->z);
+        const float zmax = a->z > b->z ? (a->z > c->z ? a->z : c->z) : (b->z > c->z ? b->z : c->z);
+        if (zmin >= g_pop_end) return;
+        if (zmax > g_pop_start) j.pop = 1;
+    }
     j.ia = 1.0f / a->z; j.ib = 1.0f / b->z; j.ic = 1.0f / c->z;
     j.ax = FB_W * 0.5f + a->x * g_focal_x * j.ia;
     j.ay = g_cy - a->y * g_focal_y * j.ia;
@@ -1419,7 +1469,8 @@ static void raster_job(const tri_job *j, int rows, int counted)      /* rows: bi
     const int   cm = id >= 0 ? g_obj_carpet[id] : 0;
     const float fog = g_fog;
     const int   fogged = fog > 0.0f;
-    const int   plain = !glass && !fogged && flat < 0 && !wraps;
+    const int   popfade = j->pop;
+    const int   plain = !glass && !fogged && flat < 0 && !wraps && !popfade;
     const uint8_t *const fade = j->fade;
     for (int y = ys; y <= ye; y++) {
         if (!(rows >> (y & 7) & 1)) continue;               /* another lane's row */
@@ -1488,6 +1539,7 @@ static void raster_job(const tri_job *j, int rows, int counted)      /* rows: bi
               continue;
           }
           for (int k_ = 0; k_ < n_; k_++, x++, pi++, iz += diz, ui += dui, vi += dvi) {
+            if (popfade && iz < g_pop_th[((y & 7) << 3) | (x & 7)]) continue;
             int tiewon = 0;
             {
                 /*
@@ -1930,6 +1982,16 @@ static void emit_face(const vtx *in, float prj[][3], int nc, unsigned any, const
     fade_for(in, nc);
     tri_job j;
     j.m = m; j.id = id;
+    j.pop = 0;
+    if (g_pop_on && g_obj_pop) {
+        float zmin = in[0].z, zmax = in[0].z;
+        for (int k = 1; k < nc; k++) {
+            if (in[k].z < zmin) zmin = in[k].z;
+            if (in[k].z > zmax) zmax = in[k].z;
+        }
+        if (zmin >= g_pop_end) return;
+        if (zmax > g_pop_start) j.pop = 1;
+    }
     j.flat = g_flat_colour; j.sprite = g_obj_over; j.zbias = g_obj_zbias; j.fade = g_fade_row; j.ground_vy = g_obj_ground_vy; j.eye_h = g_obj_eye_h;
     j.tex_phase = g_tex_phase; j.env_phase = g_env_phase;
     j.ax = prj[0][0]; j.ay = prj[0][1]; j.ia = prj[0][2]; j.au = in[0].u; j.av = in[0].v;
@@ -1966,6 +2028,7 @@ static void draw_object(const scene_object *so, int id, int pass,
     g_obj_zbias = (so->zbias > 0.0f) ? so->zbias : 1.0f;
     g_obj_sprite = so->sprite;
     g_obj_over = so->over;
+    g_obj_pop = !so->pose && !so->sprite && so->zbias <= 0.0f;
     g_env_phase = so->pose ? so->pose->env : 0;
     /* the camera's right and up, for the reflections */
     float dx = so->x - cam->x, dy = so->y - cam->y, dz = so->z - cam->z;
@@ -2494,6 +2557,7 @@ static void render_scene(const camera *cam, const sky *s)
         g_anim_clock = (int)(atof(getenv("OS_ANIMCLOCK")) * 65535.0);
         mesh_animate_all(g_anim_clock);
     }
+    pop_fade_setup();
     MISTER_MARK(0);
     {
         const int want = getenv("OS_LANES") ? atoi(getenv("OS_LANES")) : 4;
@@ -8486,7 +8550,7 @@ typedef struct { char name[24]; int gearbox, kmh, grip, accel; } menu_car;
 static menu_car g_menu_car[MENU_CARS];
 static int      g_nmenu_car;
 static char     g_menu_track[12][24];             /* 7..12: the same six, driven the other way */
-static char     g_menu_text[68][40];
+static char     g_menu_text[70][40];
 /* 0x287a8 / 0x28726: the last track and the last car that can be chosen */
 static int      g_track_max = 5, g_car_max = 12, g_menu_tick;
 
@@ -8582,7 +8646,7 @@ static void menu_frame(int screen, int pick, float turn, const uint8_t *bg, mesh
  * under OPTIONS the lap number and the speech.  The rest is listed, dimmed.
  */
 typedef struct { int line, works, *value, max; } menu_item;
-static int g_opt_detail = 2, g_opt_res = 0, g_opt_diff = 1, g_opt_laps = 0, g_opt_speech = 1, g_opt_music = 1;
+static int g_opt_detail = 2, g_opt_res = 0, g_opt_pop = 1, g_opt_diff = 1, g_opt_laps = 0, g_opt_speech = 1, g_opt_music = 1;
 /* THE PORT'S OWN: with both games found and no -game, the menu starts on a page of two lines that
    chooses the game -- SCREAMER goes on to its intro and menu, SCREAMER 2 to its own (os_select_game);
    the line lit at first is the game chosen last (openscreamer.cfg game=) */
@@ -8602,16 +8666,19 @@ static const menu_item g_page_attack[] = {       /* the game's page 3: NEW / RES
 };
 static menu_item g_page_options[] = {            /* the difficulty's highest value is 0x2081c */
     /* the game's first line is its DETAIL option (how far it draws: see
-       g_far_z); the port adds a fourth value, ULTRA, and a line of its own,
-       the RESOLUTION (texts 60..65 are the port's: see menu_texts) */
+       g_far_z); the port adds a fourth value, ULTRA, and lines of its own:
+       the RESOLUTION and the far-plane FADE (texts 60..69 are the port's:
+       see menu_texts) */
 #ifdef MISTER_HYBRID
     { 62, 1, &g_opt_detail, 2 },                 /* MISTER: the game's three levels only, and the picture's size is the core's own option */
-#define OPT_DIFF 1
-#define OPT_LINES 6
-#else
-    { 62, 1, &g_opt_detail, 3 }, { 60, 1, &g_opt_res, 1 },
+    { 68, 1, &g_opt_pop, 1 },
 #define OPT_DIFF 2
 #define OPT_LINES 7
+#else
+    { 62, 1, &g_opt_detail, 3 }, { 60, 1, &g_opt_res, 1 },
+    { 68, 1, &g_opt_pop, 1 },
+#define OPT_DIFF 3
+#define OPT_LINES 8
 #endif
     { 8, 1, &g_opt_diff, 2 }, { 13, 1, &g_opt_laps, 3 },
     { 17, 1, &g_opt_speech, 1 }, { 19, 1, &g_opt_music, 1 }, { 21, 1, NULL, 0 },
@@ -8892,7 +8959,7 @@ typedef struct {
 } ms_letter;
 
 static ms_cam    g_mc;
-#define MS_LETTERS 96      /* the game has 80 (0x1db74); the port's seven-line OPTIONS page needs more */
+#define MS_LETTERS 96      /* the game has 80 (0x1db74); the port's eight-line OPTIONS page needs more */
 static ms_letter g_ml[MS_LETTERS];
 static mesh      g_ms_cube, g_ms_car[7], g_ms_map[6];
 static int       g_ms_car_ok[7], g_ms_map_ok[6], g_ms_cube_ok;
@@ -8995,8 +9062,8 @@ static void ms_page_build(const menu_item *items, int n, int sel, int fly)      
         int len = (int)strlen(text);
         int x = 0x1200 - (((len - 1) * -0x280 + 0x2400) >> 1), y = row * -0x180 + 0x820;
         /* the game's pages have six lines at most (rows 2..12); the port's
-           OPTIONS page has seven, which are set a little closer to fill the
-           same height */
+           OPTIONS page has up to eight, which are set a little closer to fill
+           the same height */
         if (n > 6) y = (int)((2.0f + (float)i * 10.0f / (float)(n - 1)) * -384.0f) + 0x820;
         for (int k = 0; k < len && at < MS_LETTERS; k++) {
             unsigned char ch = (unsigned char)text[k];
@@ -9299,6 +9366,8 @@ static int menu_run(int *track, int *car)
     strcpy(g_menu_text[65], "ULTRA DETAIL");
     strcpy(g_menu_text[66], "SCREAMER");         /* (the port's: the page that chooses the game, both being there) */
     strcpy(g_menu_text[67], "SCREAMER 2");
+    strcpy(g_menu_text[68], "FADE OFF");
+    strcpy(g_menu_text[69], "FADE ON");
     car_spec specs[CAR_SPECS_MAX];
     int nspec = cars_dtr_load(specs, CAR_SPECS_MAX, "build/dec/GEN/CARS.DTR");
     if (g_nmenu_car > nspec) g_nmenu_car = nspec;
@@ -9373,6 +9442,7 @@ static int menu_run(int *track, int *car)
 #ifdef MISTER_HYBRID
     if (g_opt_detail > 2) g_opt_detail = 2;  /* MISTER: no ULTRA */
 #endif
+    g_opt_pop = g_cfg.popfade;
     g_opt_diff = g_cfg.diff; g_opt_laps = g_cfg.laps;
     if (getenv("OS_MENU_GOTO")) { page = atoi(getenv("OS_MENU_GOTO")); unsetenv("OS_MENU_GOTO"); }
     if (getenv("OS_DIFF")) { g_opt_diff = atoi(getenv("OS_DIFF")); if (g_opt_diff > 3) g_opt_diff = 3; }
@@ -9511,7 +9581,8 @@ static int menu_run(int *track, int *car)
         }
         /* the resolution line was changed: it is saved, and the menu comes back in it */
         if (!shotfile[0] && g_opt_res != (g_s == 2)) {
-            g_cfg.res = g_opt_res; g_cfg.detail = g_opt_detail; g_cfg.diff = g_opt_diff; g_cfg.laps = g_opt_laps;
+            g_cfg.res = g_opt_res; g_cfg.detail = g_opt_detail; g_cfg.popfade = g_opt_pop;
+            g_cfg.diff = g_opt_diff; g_cfg.laps = g_opt_laps;
             g_cfg.speech = g_opt_speech; g_cfg.music = g_opt_music; g_cfg.starting = 0;
             cfg_save();
             unsetenv("OS_RES");
@@ -9926,7 +9997,7 @@ static int menu_run(int *track, int *car)
     {
         static const char *laps[4] = { "3", "5", "10", "25" };
         if (!shotfile[0] && !getenv("OS_MENU_KEYS")) {
-            g_cfg.detail = g_opt_detail;
+            g_cfg.detail = g_opt_detail; g_cfg.popfade = g_opt_pop;
             g_cfg.diff = g_opt_diff; g_cfg.laps = g_opt_laps; g_cfg.speech = g_opt_speech; g_cfg.music = g_opt_music;
             cfg_save();
         }
@@ -11290,6 +11361,7 @@ static int session(int argc, char **argv)
 #endif
     if (g_detail == 3) { g_far_z = 0.0f; g_drawdist = DRAWDIST_FAR; }
     else { g_far_z = g_detail == 2 ? 43808.0f : 27808.0f; g_drawdist = DRAWDIST_ORIGINAL; }
+    g_cfg_pop = g_cfg.popfade;
     if (getenv("OS_DRAWDIST")) { g_far_z = 0.0f; g_drawdist = (float)atof(getenv("OS_DRAWDIST")); }
     printf("detail %d: drawn to a depth of %.0f, pieces within %.0f\n", g_detail, g_far_z, g_drawdist);
     if (getenv("OS_FOG"))      g_fog      = (float)atof(getenv("OS_FOG"));

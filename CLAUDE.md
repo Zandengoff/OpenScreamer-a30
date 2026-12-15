@@ -271,7 +271,7 @@ By necessity: depth-buffer renderer, SDL mixer and pan law, the 3.2 kHz output f
 effects, chip loudness against effects (2.6 × `OS_MUSICVOL`), 50 Hz step, save formats,
 the CD player's stand-in songs. By decision: heading snap; the wall put-back (30 units
 INSIDE the line, never outwards); ULTRA detail; hi-res layout = low doubled; BACKSPACE;
-developer mode; one-second loading hold; controller layout; rumble.
+developer mode; one-second loading hold; controller layout; rumble; Screamer 1's far-plane distance dissolve (8x8 ordered dither over the last quarter of the draw depth for pieces, props and moving scenery, cars/smoke/shadows solid; `pop_fade_setup`, OPTIONS `FADE ON/OFF`, `popfade=` in `openscreamer.cfg`, `OS_NOPOPFADE=1` turns it off).
 
 ## Open
 
